@@ -95,6 +95,7 @@ in
         resource-graph
         quota
         terraform
+        dataprotection
       ]))
       bat
       bitwarden-desktop
