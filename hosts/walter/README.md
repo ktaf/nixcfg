@@ -14,10 +14,10 @@ job history survives a switch.
 
 | Use | Address |
 | --- | --- |
-| Open WebUI: chat and image generation | http://192.168.1.148:8080 |
-| ComfyUI: image workflows | http://192.168.1.148:8000/comfyui/ |
-| Model controls | http://192.168.1.148:8000/ui |
-| OpenAI-compatible API | http://192.168.1.148:8000/v1 |
+| Open WebUI: chat and image generation | http://192.168.1.173:8080 |
+| ComfyUI: image workflows | http://192.168.1.173:8000/comfyui/ |
+| Model controls | http://192.168.1.173:8000/ui |
+| OpenAI-compatible API | http://192.168.1.173:8000/v1 |
 
 After rebuilding Walter and the laptop's Home Manager configuration, run
 `walter-connect` once on the laptop. It copies credentials through SSH; everyday

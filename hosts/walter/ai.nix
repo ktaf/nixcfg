@@ -74,8 +74,8 @@ in
         allowedOrigins = [
           "http://walter.local:8000"
           "http://walter.local:8080"
-          "http://192.168.1.148:8000"
-          "http://192.168.1.148:8080"
+          "http://192.168.1.173:8000"
+          "http://192.168.1.173:8080"
         ];
         allowCredentials = true;
       };

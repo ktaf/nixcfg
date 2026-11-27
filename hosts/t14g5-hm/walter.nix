@@ -1,7 +1,7 @@
 { config, pkgs, ... }:
 
 let
-  host = "192.168.1.148";
+  host = "192.168.1.173";
   baseURL = "http://${host}:8000";
 in
 {
