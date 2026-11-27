@@ -74,6 +74,7 @@
     ethtool
     smartmontools
     lm_sensors
+    lshw
     fastfetch
     config.boot.kernelPackages.turbostat
     powertop
