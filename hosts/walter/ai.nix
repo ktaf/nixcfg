@@ -1,72 +1,110 @@
 { config, lib, pkgs, user, ... }:
 
 let
-  swapConfig = (pkgs.formats.yaml { }).generate "llama-swap-config.yaml"
-    config.services.llama-swap.settings;
-  releaseComfyGpu = pkgs.writers.writePython3 "release-comfyui-gpu" { } ''
-    import json
-    import os
-    import signal
-    import sys
-    import time
-    import urllib.error
-    import urllib.request
+  # llama.cpp models: GGUF files in ~/models plus llama-server flags.
+  # Unset flags use the defaults below. llama.cpp's default --fit keeps the
+  # whole model on the GPU when it fits, else it moves MoE experts to RAM.
+  mtp = { spec-type = "draft-mtp"; spec-draft-n-max = 3; };
+  llamaModels = {
+    walter-coder = mtp // {
+      model = "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf";
+      chat-template-file = "${./qwen-turbo-mtp.jinja}";
+    };
+    "qwen3.8-27b" = mtp // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
+    "qwen3.8-27b-q5" = mtp // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
+    "qwen3.8-27b-abliterated" = mtp // { model = "Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf"; };
+    bughunter-9b = mtp // { model = "Bughunter-v10-F16.gguf"; ctx-size = 131072; };
+    ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
+    gemma4-26b-moe = { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
+  };
 
-    while True:
-        try:
-            url = "http://127.0.0.1:8188/queue"
-            with urllib.request.urlopen(url, timeout=10) as response:
-                queue = json.load(response)
-        except urllib.error.URLError:
-            try:
-                os.kill(int(sys.argv[1]), 0)
-            except ProcessLookupError:
-                sys.exit(0)
-            time.sleep(1)
-            continue
-        if not queue["queue_running"] and not queue["queue_pending"]:
-            break
-        time.sleep(1)
-    try:
-        payload = json.dumps({"unload_models": True, "free_memory": True})
-        request = urllib.request.Request(
-            "http://127.0.0.1:8188/free",
-            data=payload.encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(request, timeout=10):
-            pass
-        while True:
-            url = "http://127.0.0.1:8188/system_stats"
-            with urllib.request.urlopen(url, timeout=10) as response:
-                stats = json.load(response)
-            if stats["devices"][0]["torch_vram_total"] <= 64 * 1024 * 1024:
-                break
-            time.sleep(1)
-        os.kill(int(sys.argv[1]), signal.SIGINT)
-    except ProcessLookupError:
-        pass
-  '';
+  # vLLM models: Hugging Face ID plus vLLM flags. Nixpkgs marks CUDA vLLM as
+  # broken, so vLLM runs from its official container.
+  vllmModels = {
+    vllm-gemma4-26b-moe = [
+      "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"
+      "--max-model-len" "65536"
+      "--gpu-memory-utilization" "0.92"
+      "--max-num-seqs" "4"
+      "--reasoning-parser" "gemma4"
+      "--enable-auto-tool-choice"
+      "--tool-call-parser" "gemma4"
+    ];
+  };
+
+  llamaCpp = pkgs.llama-cpp.override { cudaSupport = true; };
+  llamaFlags = lib.cli.toCommandLineShell
+    (name: { option = "--${name}"; sep = null; explicitBool = false; });
+  llamaServer = name: flags: {
+    cmd = "${lib.getExe' llamaCpp "llama-server"} " + llamaFlags ({
+      host = "127.0.0.1";
+      port = "\${PORT}";
+      alias = name;
+      ctx-size = 65536;
+      parallel = 1;
+      flash-attn = "on";
+      jinja = true;
+    } // flags // { model = "/run/llama-swap/models/${flags.model}"; });
+  };
+
+  docker = lib.getExe config.virtualisation.docker.package;
+  vllmServer = name: args: {
+    cmd = lib.escapeShellArgs ([
+      docker "run" "--rm" "--name" name
+      "--device" "nvidia.com/gpu=all"
+      "--ipc=host"
+      "--publish" "127.0.0.1:\${PORT}:8000"
+      "--volume" "walter-huggingface:/root/.cache/huggingface"
+      "vllm/vllm-openai:v0.32.0"
+      "--served-model-name" name
+      "--model"
+    ] ++ args);
+    cmdStop = "${docker} stop ${name}";
+  };
+
+  # ComfyUI shares the GPU through llama-swap. Before a text model loads,
+  # this waits for queued images, unloads ComfyUI's models and ends the lease.
+  releaseComfyGpu = pkgs.writeShellApplication {
+    name = "release-comfyui-gpu";
+    runtimeInputs = [ pkgs.curl pkgs.jq ];
+    text = ''
+      comfy=http://127.0.0.1:8188
+      until curl -fs "$comfy/queue" | jq -e '.queue_running + .queue_pending == []' >/dev/null; do
+        kill -0 "$1" 2>/dev/null || exit 0
+        sleep 1
+      done
+      curl -fs -X POST "$comfy/free" -H 'Content-Type: application/json' \
+        -d '{"unload_models": true, "free_memory": true}' || true
+      while stats=$(curl -fs "$comfy/system_stats"); do
+        jq -e '.devices[0].torch_vram_total <= 64 * 1024 * 1024' <<<"$stats" >/dev/null && break
+        sleep 1
+      done
+      kill -INT "$1" 2>/dev/null || true
+    '';
+  };
   comfyLease = {
     cmd = "${pkgs.coreutils}/bin/sleep infinity";
-    cmdStop = "${releaseComfyGpu} \${PID}";
+    cmdStop = "${lib.getExe releaseComfyGpu} \${PID}";
     proxy = "http://127.0.0.1:8188";
     checkEndpoint = "/";
     unlisted = true;
     ttl = 0;
     unloadTimeout = 3600;
   };
+
+  textModels = lib.mapAttrs llamaServer llamaModels // lib.mapAttrs vllmServer vllmModels;
 in
 {
   services.llama-swap = {
     enable = true;
     listenAddress = "0.0.0.0";
     port = 8000;
-    # The API key exists only at runtime; validate after loading EnvironmentFile.
+    # The API key exists only at runtime, so Nix cannot validate the config.
     validateConfigFile = false;
     settings = {
       apiKeys = [ "\${env.WALTER_AI_API_KEY}" ];
-      healthCheckTimeout = 300;
+      # The first vLLM start downloads the model and compiles CUDA graphs.
+      healthCheckTimeout = 1800;
       globalTTL = 0;
       captureBuffer = 0;
       helpagent.disable = true;
@@ -79,45 +117,13 @@ in
         ];
         allowCredentials = true;
       };
-      models = {
-        walter-coder = {
-          cmd = config.systemd.services.llama-cpp.serviceConfig.ExecStart;
-          proxy = "http://127.0.0.1:8001";
-        };
-        Qwen38-Unsloth = {
-          cmd = lib.escapeShellArgs [
-            (lib.getExe' config.services.llama-cpp.package "llama-server")
-            "--model"
-            "~/models/Qwen3.8-27B-UD-Q4_K_XL.gguf"
-            "--alias"
-            "Qwen3.8-27B"
-            "--host"
-            "127.0.0.1"
-            "--port"
-            "8001"
-            "--ctx-size"
-            "302768"
-            "--parallel"
-            "1"
-            "--n-gpu-layers"
-            "all"
-            "--fit"
-            "off"
-            "--flash-attn"
-            "on"
-            "--jinja"
-          ];
-          proxy = "http://127.0.0.1:8001";
-        };
-        # Browser sockets stay open; Open WebUI sockets end with each image job.
-        comfyui_auto = comfyLease;
-        comfyui_webui = comfyLease;
-      };
+      # Browser sockets stay open; Open WebUI sockets end with each image job.
+      models = textModels // { comfyui_auto = comfyLease; comfyui_webui = comfyLease; };
       routing.router = {
         use = "group";
         settings.groups = {
           text = {
-            members = [ "walter-coder" "Qwen38-Unsloth" ];
+            members = lib.attrNames textModels;
             swap = true;
             exclusive = true;
           };
@@ -131,12 +137,12 @@ in
     };
   };
 
-  users.users.${user}.extraGroups = [ "comfyui" ];
+  hardware.nvidia-container-toolkit.enable = true;
+  virtualisation.docker.enable = true;
+  users.users.${user}.extraGroups = [ "comfyui" "docker" ];
+  environment.systemPackages = [ llamaCpp ];
 
   systemd.services = {
-    # llama-swap owns the LLM process and ComfyUI's GPU reservation.
-    llama-cpp.enable = false;
-
     walter-ai-credentials = {
       description = "Create Walter's local AI credentials";
       before = [ "llama-swap.service" "open-webui.service" ];
@@ -181,27 +187,16 @@ in
 
     llama-swap = {
       requires = [ "walter-ai-credentials.service" "comfyui.service" ];
-      wants = [ "walter-gpu-power.service" ];
-      after = [ "walter-ai-credentials.service" "walter-gpu-power.service" "comfyui.service" ];
-      environment = {
-        HOME = "/var/lib/llama-swap";
-        HF_HOME = "/var/cache/llama-swap/huggingface";
-        TORCH_HOME = "/var/cache/llama-swap/torch";
-        XDG_CONFIG_HOME = "/var/lib/llama-swap/config";
-        PYTHONPYCACHEPREFIX = "/var/cache/llama-swap/pycache";
-      };
+      wants = [ "walter-gpu-power.service" "docker.service" ];
+      after = [ "walter-ai-credentials.service" "walter-gpu-power.service" "comfyui.service" "docker.service" ];
       serviceConfig = {
-        User = "comfyui";
-        Group = "comfyui";
-        SupplementaryGroups = [ "video" "render" ];
-        DynamicUser = lib.mkForce false;
-        StateDirectory = "llama-swap";
-        StateDirectoryMode = "0770";
-        WorkingDirectory = lib.mkForce "/var/lib/llama-swap";
-        BindReadOnlyPaths = [ "/home/${user}/models:/var/lib/llama-swap/models" "/proc/cpuinfo" ];
         EnvironmentFile = "/var/lib/walter-ai/gateway-environment";
-        ExecStartPre = "${lib.getExe pkgs.llama-swap} -validate -config ${swapConfig}";
-        ProcSubset = lib.mkForce "all";
+        RuntimeDirectory = "llama-swap";
+        BindReadOnlyPaths = [ "/home/${user}/models:/run/llama-swap/models" ];
+        # vLLM runs through the Docker socket; a private user namespace hides its group.
+        SupplementaryGroups = [ "docker" ];
+        PrivateUsers = lib.mkForce false;
+        # Stop llama-swap first, so it can wait for queued ComfyUI images.
         KillMode = "mixed";
         TimeoutStopSec = "65min";
       };

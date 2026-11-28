@@ -5,11 +5,9 @@
     ./hardware-configuration.nix
     ./network.nix
     ./gpu-unlock.nix
-    ./llama-cpp.nix
     ./ai.nix
     ./comfyui.nix
     ./open-webui.nix
-    ./vllm.nix
     ../../_modules/shell.nix
     ../../_modules/git.nix
   ];

@@ -1,69 +1,57 @@
 # Walter
 
-Named after Walter Bishop from *Fringe*. My local AI workstation for trying
-models and experimenting with llama.cpp and vLLM.
+Named after Walter Bishop from *Fringe*. My local AI workstation.
 
-Intel i5-13400, RTX 3090, 32 GB RAM, and a 512 GB Samsung NVMe on a Gigabyte
-H610M S2H V2. Runs NixOS with kernel 7.3, NVIDIA's open kernel modules, and my
-usual Zsh setup.
-
-Chat, coding, and images run as native NixOS services. llama-swap loads one GPU
-workload at a time and keeps it warm until switching. It waits for queued images
-before switching to chat. ComfyUI stays running with its GPU models unloaded, so
-job history survives a switch.
+Intel i5-13600K, RTX 3090 (24 GB), 24 GB RAM, 512 GB NVMe, NixOS with NVIDIA's
+open kernel modules. Everything comes from nixpkgs, except vLLM, which runs
+from its official container because nixpkgs marks CUDA vLLM as broken.
 
 | Use | Address |
 | --- | --- |
-| Open WebUI: chat and image generation | http://192.168.1.173:8080 |
-| ComfyUI: image workflows | http://192.168.1.173:8000/comfyui/ |
-| Model controls | http://192.168.1.173:8000/ui |
+| Open WebUI: chat and images | http://192.168.1.173:8080 |
 | OpenAI-compatible API | http://192.168.1.173:8000/v1 |
+| Model controls | http://192.168.1.173:8000/ui |
+| ComfyUI | http://192.168.1.173:8000/comfyui/ |
 
-After rebuilding Walter and the laptop's Home Manager configuration, run
-`walter-connect` once on the laptop. It copies credentials through SSH; everyday
-use needs no tunnel. The laptop uses the IP directly because `walter.local`
-does not resolve on this connection. Set the address once in
-`hosts/t14g5-hm/walter.nix` and reserve it in the router's DHCP settings.
-`walter.local` is optional when mDNS works. Only the wired LAN interface opens
-ports 8000 and 8080.
+## Models
 
-If OpenCode is already running, run `opencode reload` after copying credentials.
+[llama-swap](https://github.com/mostlygeek/llama-swap) serves one model at a
+time on port 8000. Pick a model by name in Open WebUI or in the API request;
+llama-swap stops the old model and starts the new one. A model can use
+llama.cpp or vLLM, so you switch the engine the same way.
 
-Open WebUI's initial login is `kourosh@walter.local`; its password is in
-`~/.config/walter/admin-password`. For ComfyUI and model controls, use `kourosh`
-and the contents of `~/.config/walter/api-key` at the browser's login prompt.
-These HTTP endpoints are for the trusted LAN. Use a VPN or HTTPS for remote access.
+All models are in the list at the top of [`ai.nix`](ai.nix):
 
-`opencode-walter` and `claude-walter` use `walter-coder`. Other harnesses can use
-the API address, model name, and API key above. OpenCode keeps 25% context room
-for compaction. Claude's launcher declares the same 64K context and 8K output
-limit; local model compatibility still depends on the harness.
+- `llamaModels`: a GGUF file in `~/models` and its `llama-server` flags.
+- `vllmModels`: a Hugging Face model ID and its `vllm serve` flags.
 
-The default Huihui 27B model uses full GPU offload, 64K context, F16 KV cache,
-and one slot. A 250 W GPU limit reduces heat during long sessions; check physical
-cooling if throttling continues. RAM spikes can use zram. Increasing context or
-running another GPU process can exhaust VRAM.
+To add a model, copy a line, change the name and file, then rebuild.
 
-ComfyUI includes SDXL Turbo and a four-step 512px workflow in Saved Workflows.
-Use Manager → Model Manager to download models directly onto Walter. Manager
-uses its legacy interface; Python dependencies and core updates stay in Nix.
-Open WebUI uses that workflow too. Existing Qwen/LTX weights are linked read-only
-from `~/models`; they still need matching encoders, VAEs, and workflows.
-Images and workflows live in `/var/lib/comfyui`, chats in `/var/lib/open-webui`.
-The `comfyui` group can read image files. Server settings are managed by Nix;
-Open WebUI admin setting changes do not survive a restart. File attachments use
-full context; no separate embedding model is loaded.
+Performance defaults:
 
-`vllm.nix` retains the manual Docker experiment; native CUDA vLLM is marked broken
-in this pin. Before `llama-serve` or
-`vllm-serve`, stop `llama-swap` with systemctl; restart it when finished. Both
-manual wrappers use localhost port 8002, separate from the shared API.
+- Flash attention is on, and the whole model stays on the GPU when it fits.
+  If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
+- Models with an MTP layer (Qwen3.8 family) use MTP speculative decoding.
+- [gpu-unlock](https://github.com/Zagitta/gpu-unlock) removes the GeForce tensor-core
+  limit on the 3090 before the NVIDIA driver loads ([`gpu-unlock.nix`](gpu-unlock.nix)).
 
-The NVMe uses btrfs with zstd compression, `noatime`, async TRIM, monthly scrubs,
-and SMART monitoring. The original partition and subvolume layout is preserved.
+Measured with llama.cpp 1.0.0 (tokens/s, generation):
 
-`gpu-unlock.nix` adds [gpu-unlock](https://github.com/Zagitta/gpu-unlock) as an
-experiment for the RTX 3090. Source and firmware are pinned, and it runs before
-NVIDIA loads. Its benefit on this machine still needs measuring. For a stock
-baseline, remove its import, rebuild, and power-cycle. For a single boot, remove
-`gpu_unlock.targets=0000:01:00.0` in the bootloader editor.
+| Model | Type | Without MTP | With MTP |
+| --- | --- | --- | --- |
+| Qwen3.8 27B Q4 | dense | 25–31 | 55–62 |
+| Gemma 4 26B-A4B Q4 | MoE | 134–166 | – |
+| RavenX 35B-A3B Q4 | MoE | 172 | 182 |
+
+## Images
+
+ComfyUI shares the GPU through llama-swap. A text request waits for queued
+images, then ComfyUI unloads its models. SDXL Turbo and a four-step workflow
+are included.
+
+## Access
+
+Run `walter-connect` once on the laptop. It copies the API key and the Open WebUI
+password to `~/.config/walter/`. `opencode-walter` and `claude-walter` use
+`walter-coder`. Ports 8000 and 8080 are open only on the wired LAN. Use a VPN
+for remote access.
