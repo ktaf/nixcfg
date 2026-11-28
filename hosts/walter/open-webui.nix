@@ -12,6 +12,7 @@
       WEBUI_ADMIN_NAME = "Kourosh";
       WEBUI_ADMIN_EMAIL = "kourosh@walter.local";
       ENABLE_SIGNUP = "false";
+      BYPASS_MODEL_ACCESS_CONTROL = "true"; # Let every user use every model from llama-swap
       ENABLE_PERSISTENT_CONFIG = "false";
       ENABLE_OLLAMA_API = "false";
       OPENAI_API_BASE_URL = "http://127.0.0.1:8000/v1";
