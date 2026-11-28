@@ -35,8 +35,6 @@ in
 
   systemd.services.comfyui = {
     path = [ pkgs.git ];
-    wants = [ "walter-gpu-power.service" ];
-    after = [ "walter-gpu-power.service" ];
     environment = {
       HOME = "/var/lib/comfyui";
       HF_HOME = "/var/cache/comfyui/huggingface";

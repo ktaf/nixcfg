@@ -173,22 +173,10 @@ in
       '';
     };
 
-    walter-gpu-power = {
-      description = "Limit RTX 3090 heat during sustained inference";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "nvidia-persistenced.service" ];
-      before = [ "llama-swap.service" ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi --power-limit=250";
-      };
-    };
-
     llama-swap = {
       requires = [ "walter-ai-credentials.service" "comfyui.service" ];
-      wants = [ "walter-gpu-power.service" "docker.service" ];
-      after = [ "walter-ai-credentials.service" "walter-gpu-power.service" "comfyui.service" "docker.service" ];
+      wants = [ "docker.service" ];
+      after = [ "walter-ai-credentials.service" "comfyui.service" "docker.service" ];
       serviceConfig = {
         EnvironmentFile = "/var/lib/walter-ai/gateway-environment";
         RuntimeDirectory = "llama-swap";
