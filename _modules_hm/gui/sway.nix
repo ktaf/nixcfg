@@ -1,17 +1,4 @@
 { pkgs, config, lib, ... }:
-let
-  cfg = config.wayland.windowManager.sway;
-
-  # json-c 0.19 frees non-empty containers inside assert(), which NDEBUG removes.
-  # Sway leaks every IPC reply (get_tree, get_outputs, get_workspaces) until OOM.
-  json-c-fixed = pkgs.json_c.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace json_object.c --replace-fail \
-        'assert(_json_object_put_maybe_free(jso, 1) == 0);' \
-        '{ int put_ret = _json_object_put_maybe_free(jso, 1); assert(put_ret == 0); (void)put_ret; }'
-    '';
-  });
-in
 {
   # Add systemd service for awww daemon
   systemd.user.services.awww = {
@@ -36,13 +23,6 @@ in
     enable = true;
     xwayland = true;
     checkConfig = false; # Vulkan cannot initialize inside the Nix build sandbox.
-
-    package = pkgs.sway.override {
-      inherit (cfg) extraOptions extraSessionCommands;
-      withBaseWrapper = cfg.wrapperFeatures.base;
-      withGtkWrapper = cfg.wrapperFeatures.gtk;
-      sway-unwrapped = pkgs.sway-unwrapped.override { json_c = json-c-fixed; };
-    };
 
     extraSessionCommands = lib.mkDefault ''
       export WLR_RENDERER=vulkan
