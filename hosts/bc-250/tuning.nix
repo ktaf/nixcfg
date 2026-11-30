@@ -32,8 +32,11 @@ in
       "ttm.pages_limit=3959290"
       "ttm.page_pool_size=3959290"
       "usbcore.autosuspend=-1"
+      "zswap.enabled=1"
+      "zswap.shrinker_enabled=1"
     ];
     kernel.sysctl = {
+      "vm.compaction_proactiveness" = 0;
       "vm.page-cluster" = 0;
       "vm.swappiness" = 180;
       "vm.watermark_boost_factor" = 0;
@@ -43,11 +46,12 @@ in
 
   powerManagement.cpuFreqGovernor = "performance";
 
-  swapDevices = [ ];
-  zramSwap = {
-    enable = true;
-    memoryPercent = 50;
-  };
+  # zswap sends pages that do not compress to the NVMe; zram kept them in RAM.
+  swapDevices = [{ device = "/swapfile"; size = 16 * 1024; }];
+
+  systemd.tmpfiles.rules = [
+    "w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer"
+  ];
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "no";
