@@ -19,7 +19,7 @@
       vulkan-tools
       libGL
       libGLU
-      nvtopPackages.amd
+      nvtop
       mangohud
       keyutils
       pulseaudio
