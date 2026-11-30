@@ -41,7 +41,7 @@ in
     };
   };
 
-  powerManagement.cpuFreqGovernor = "schedutil";
+  powerManagement.cpuFreqGovernor = "performance";
 
   swapDevices = [ ];
   zramSwap = {
