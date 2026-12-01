@@ -32,16 +32,20 @@ Performance defaults:
 - Flash attention is on, and the whole model stays on the GPU when it fits.
   If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
 - Models with an MTP layer (Qwen3.8 family) use MTP speculative decoding.
+- The Qwen3.8 models and Inkling also use `ngram-mod` speculative decoding. It drafts
+  tokens that repeat the context. When the model rewrites a file, `walter-coder` goes
+  from about 70–90 to 341 tokens/s and Inkling from 60 to 64. Chat speed does not change.
 - [gpu-unlock](https://github.com/Zagitta/gpu-unlock) removes the GeForce tensor-core
   limit on the 3090 before the NVIDIA driver loads ([`gpu-unlock.nix`](gpu-unlock.nix)).
 
-Measured with llama.cpp 1.0.0 (tokens/s, generation):
+Measured generation speed (tokens/s):
 
 | Model | Type | Without MTP | With MTP |
 | --- | --- | --- | --- |
 | Qwen3.8 27B Q4 | dense | 25–31 | 55–62 |
 | Gemma 4 26B-A4B Q4 | MoE | 134–166 | – |
 | RavenX 35B-A3B Q4 | MoE | 172 | 182 |
+| Inkling 2 Mini IQ4_XS | MoE | 63 | – |
 
 ## Images
 
@@ -52,6 +56,6 @@ are included.
 ## Access
 
 Run `walter-connect` once on the laptop. It copies the API key and the Open WebUI
-password to `~/.config/walter/`. `opencode-walter` and `claude-walter` use
-`walter-coder`. Ports 8000 and 8080 are open only on the wired LAN. Use a VPN
-for remote access.
+password to `~/.config/walter/`. `claude-walter` uses `walter-coder`.
+`opencode-walter` uses `walter-coder` by default and also lists `inkling-2-mini`.
+Ports 8000 and 8080 are open only on the wired LAN. Use a VPN for remote access.

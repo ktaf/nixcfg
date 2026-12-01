@@ -1,25 +1,25 @@
 { config, lib, pkgs, user, ... }:
 
 let
-  # llama.cpp models: GGUF files in ~/models plus llama-server flags.
-  # Unset flags use the defaults below. llama.cpp's default --fit keeps the
-  # whole model on the GPU when it fits, else it moves MoE experts to RAM.
   mtp = { spec-type = "draft-mtp"; spec-draft-n-max = 3; };
+  # ngram-mod drafts tokens that repeat the context, for example when an agent rewrites a file.
+  mtpNgram = mtp // { spec-type = "draft-mtp,ngram-mod"; };
   # Image input needs the model's vision projector (mmproj) from ~/models/mmproj.
   # The 27B models leave no VRAM for it, so their projector runs on the CPU.
   qwenVision = { mmproj = "mmproj/qwen3.8-27b/mmproj-F16.gguf"; no-mmproj-offload = true; };
   gemmaVision = { mmproj = "mmproj/gemma-4-26b-a4b/mmproj-F16.gguf"; };
   llamaModels = {
-    walter-coder = mtp // qwenVision // {
+    walter-coder = mtpNgram // qwenVision // {
       model = "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf";
       chat-template-file = "${./qwen-turbo-mtp.jinja}";
     };
-    "qwen3.8-27b" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
-    "qwen3.8-27b-q5" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
-    "qwen3.8-27b-abliterated" = mtp // qwenVision // { model = "Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf"; };
+    "qwen3.8-27b" = mtpNgram // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
+    "qwen3.8-27b-q5" = mtpNgram // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
+    "qwen3.8-27b-abliterated" = mtpNgram // qwenVision // { model = "Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf"; };
     bughunter-9b = mtp // { model = "Bughunter-v10-F16.gguf"; ctx-size = 131072; };
     ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
     gemma4-26b-moe = gemmaVision // { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
+    inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };
   };
 
   # vLLM models: Hugging Face ID plus vLLM flags. Nixpkgs marks CUDA vLLM as

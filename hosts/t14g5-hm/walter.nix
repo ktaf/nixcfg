@@ -3,6 +3,18 @@
 let
   host = "192.168.1.173";
   baseURL = "http://${host}:8000";
+  # Model names must match the llama-swap models in hosts/walter/ai.nix.
+  textModel = context: {
+    capabilities = {
+      tools = true;
+      input = [ "text" ];
+      output = [ "text" ];
+    };
+    limit = {
+      inherit context;
+      output = 8192;
+    };
+  };
 in
 {
   programs.opencode = {
@@ -16,16 +28,9 @@ in
           baseURL = "${baseURL}/v1";
           apiKey = "{file:${config.xdg.configHome}/walter/api-key}";
         };
-        models.walter-coder = {
-          capabilities = {
-            tools = true;
-            input = [ "text" ];
-            output = [ "text" ];
-          };
-          limit = {
-            context = 65536;
-            output = 8192;
-          };
+        models = {
+          walter-coder = textModel 65536;
+          inkling-2-mini = textModel 131072;
         };
       };
       compaction = {
