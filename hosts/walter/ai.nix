@@ -17,6 +17,7 @@ let
     "qwen3.8-27b-q5" = mtpNgram // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
     "qwen3.8-27b-abliterated" = mtpNgram // qwenVision // { model = "Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf"; };
     bughunter-9b = mtp // { model = "Bughunter-v10-F16.gguf"; ctx-size = 131072; };
+    bughunter-9b-q6 = mtpNgram // { model = "Bughunter-v10-Q6_K.gguf"; ctx-size = 262144; };
     ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
     gemma4-26b-moe = gemmaVision // { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
     inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };

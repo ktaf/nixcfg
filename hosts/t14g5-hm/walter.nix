@@ -31,6 +31,7 @@ in
         models = {
           walter-coder = textModel 65536;
           inkling-2-mini = textModel 131072;
+          bughunter-9b-q6 = textModel 262144;
         };
       };
       compaction = {

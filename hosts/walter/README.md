@@ -57,5 +57,6 @@ are included.
 
 Run `walter-connect` once on the laptop. It copies the API key and the Open WebUI
 password to `~/.config/walter/`. `claude-walter` uses `walter-coder`.
-`opencode-walter` uses `walter-coder` by default and also lists `inkling-2-mini`.
+`opencode-walter` uses `walter-coder` by default and also lists `inkling-2-mini` and
+`bughunter-9b-q6`.
 Ports 8000 and 8080 are open only on the wired LAN. Use a VPN for remote access.
