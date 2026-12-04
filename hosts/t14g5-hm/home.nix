@@ -52,7 +52,7 @@ in
       # Wayland configuration
       QT_QPA_PLATFORM = "wayland;xcb";
       QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
-      SDL_VIDEODRIVER = "wayland";
+      SDL_VIDEODRIVER = "wayland,x11";
       # Used by the nixpkgs Chrome wrapper even outside NixOS.
       NIXOS_OZONE_WL = "1";
       ELECTRON_OZONE_PLATFORM_HINT = "auto";
@@ -182,6 +182,12 @@ in
   xdg.configFile."systemd/user/snap.prompting-client.daemon.service.d/90-require-apparmor.conf".text = ''
     [Unit]
     ConditionPathExists=/sys/kernel/security/apparmor/features
+  '';
+
+  # Read by the apt gamemode daemon. renice needs the user in the gamemode group.
+  xdg.configFile."gamemode.ini".text = ''
+    [general]
+    renice=10
   '';
 
   xdg.configFile."swaylock/config".text = ''

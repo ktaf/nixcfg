@@ -251,6 +251,15 @@
             command = "inhibit_idle fullscreen";
             criteria = { app_id = "^.*"; };
           }
+          # Games: no 1 ms render deadline, allow immediate page flips.
+          {
+            command = "max_render_time off, allow_tearing yes";
+            criteria = { class = "^steam_app_"; };
+          }
+          {
+            command = "max_render_time off, allow_tearing yes";
+            criteria = { app_id = "^gamescope$"; };
+          }
         ];
       };
 
@@ -265,6 +274,7 @@
       bindswitch --reload --locked lid:off output eDP-1 enable
       smart_borders on
       focus_follows_mouse always
+      output * allow_tearing yes
     '';
 
     # extraSessionCommands = ''
