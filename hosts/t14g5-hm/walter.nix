@@ -32,6 +32,7 @@ in
           walter-coder = textModel 65536;
           inkling-2-mini = textModel 131072;
           bughunter-9b-q6 = textModel 262144;
+          qwen4-35b-a3b = textModel 131072;
         };
       };
       compaction = {

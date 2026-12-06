@@ -20,6 +20,8 @@ let
     bughunter-9b-q6 = mtpNgram // { model = "Bughunter-v10-Q6_K.gguf"; ctx-size = 262144; };
     ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
     gemma4-26b-moe = gemmaVision // { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
+    # The 10.7 GiB n-gram embedding in part 2 stays on disk (--lazy-mode auto). Part 1 goes on the GPU.
+    qwen4-35b-a3b = mtpNgram // { model = "Unsloth/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"; ctx-size = 131072; };
     inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };
   };
 
@@ -37,7 +39,18 @@ let
     ];
   };
 
-  llamaCpp = pkgs.llama-cpp.override { cudaSupport = true; };
+  # Qwen4 (qwen4exp) needs llama.cpp 1.1.1, and nixos-unstable has 1.1.0.
+  # Remove the overrideAttrs when nixos-unstable has 1.1.1.
+  llamaCpp = (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs {
+    version = "1.1.1";
+    src = pkgs.fetchFromGitHub {
+      owner = "ggml-org";
+      repo = "llama.cpp";
+      tag = "v1.1.1";
+      hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+    };
+    npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+  };
   llamaFlags = lib.cli.toCommandLineShell
     (name: { option = "--${name}"; sep = null; explicitBool = false; });
   llamaServer = name: flags: {
