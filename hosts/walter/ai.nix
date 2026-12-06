@@ -21,7 +21,8 @@ let
     ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
     gemma4-26b-moe = gemmaVision // { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
     # The 10.7 GiB n-gram embedding in part 2 stays on disk (--lazy-mode auto). Part 1 goes on the GPU.
-    qwen4-35b-a3b = mtpNgram // { model = "Unsloth/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"; ctx-size = 131072; };
+    # At 131072 tokens, IQ4_XS no longer fits and --fit moves experts to the CPU.
+    qwen4-35b-a3b = mtpNgram // { model = "Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; ctx-size = 98304; };
     inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };
   };
 
