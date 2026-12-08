@@ -90,6 +90,7 @@ in
       antigravity-ide
       (azure-cli.withExtensions (with azure-cli-extensions; [
         azure-devops
+        containerapp
         costmanagement
         fzf
         resource-graph
