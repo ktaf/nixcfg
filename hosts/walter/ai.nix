@@ -40,18 +40,7 @@ let
     ];
   };
 
-  # Qwen4 (qwen4exp) needs llama.cpp 1.1.1, and nixos-unstable has 1.1.0.
-  # Remove the overrideAttrs when nixos-unstable has 1.1.1.
-  llamaCpp = (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs {
-    version = "1.1.1";
-    src = pkgs.fetchFromGitHub {
-      owner = "ggml-org";
-      repo = "llama.cpp";
-      tag = "v1.1.1";
-      hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
-    };
-    npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
-  };
+  llamaCpp = pkgs.llama-cpp.override { cudaSupport = true; };
   llamaFlags = lib.cli.toCommandLineShell
     (name: { option = "--${name}"; sep = null; explicitBool = false; });
   llamaServer = name: flags: {

@@ -78,7 +78,7 @@ in
       KUBE_EDITOR = "code -w";
       TENV_DETACHED_PROXY = "false";
       TG_LOG_FORMAT = "bare";
-      TERRAGRUNT_QUIET = "true";
+      TG_LOG_LEVEL= "warn";
       TG_PARALLELISM = "4";
       SSH_AUTH_SOCK = "$(gpgconf --list-dirs agent-ssh-socket)";
 
@@ -151,6 +151,7 @@ in
       usbview
       uv
       v4l-utils
+      vault
       virt-manager
       vsh
       wayvnc
