@@ -29,10 +29,11 @@ in
           apiKey = "{file:${config.xdg.configHome}/walter/api-key}";
         };
         models = {
-          walter-coder = textModel 65536;
+          walter-coder = textModel 98304;
+          "qwen3.8-27b-coder" = textModel 65536;
           inkling-2-mini = textModel 131072;
-          bughunter-9b-q6 = textModel 262144;
-          qwen4-35b-a3b = textModel 98304;
+          qwen4-35b-a3b-uncensored = textModel 98304;
+          qwen4-35b-a3b-strata = textModel 131072;
         };
       };
       compaction = {
@@ -81,7 +82,7 @@ in
         export ANTHROPIC_DEFAULT_OPUS_MODEL=walter-coder
         export ANTHROPIC_DEFAULT_HAIKU_MODEL=walter-coder
         export CLAUDE_CODE_MAX_OUTPUT_TOKENS=8192
-        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=65536
+        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=98304
         export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
         exec claude "$@"
       '';

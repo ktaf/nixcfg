@@ -1,28 +1,24 @@
 { config, lib, pkgs, user, ... }:
 
 let
-  mtp = { spec-type = "draft-mtp"; spec-draft-n-max = 3; };
-  # ngram-mod drafts tokens that repeat the context, for example when an agent rewrites a file.
-  mtpNgram = mtp // { spec-type = "draft-mtp,ngram-mod"; };
+  # MTP drafts with the model's MTP layer. ngram-mod drafts tokens that repeat the context,
+  # for example when an agent rewrites a file.
+  mtp = { spec-type = "draft-mtp,ngram-mod"; spec-draft-n-max = 3; };
   # Image input needs the model's vision projector (mmproj) from ~/models/mmproj.
   # The 27B models leave no VRAM for it, so their projector runs on the CPU.
   qwenVision = { mmproj = "mmproj/qwen3.8-27b/mmproj-F16.gguf"; no-mmproj-offload = true; };
-  gemmaVision = { mmproj = "mmproj/gemma-4-26b-a4b/mmproj-F16.gguf"; };
   llamaModels = {
-    walter-coder = mtpNgram // qwenVision // {
+    # Qwen4 35B-A3B. The 10.7 GiB n-gram embedding in part 2 stays on disk (--lazy-mode auto).
+    # Part 1 goes on the GPU. At 131072 tokens, IQ4_XS no longer fits and --fit moves experts to the CPU.
+    walter-coder = mtp // { model = "Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; ctx-size = 98304; };
+    "qwen3.8-27b-coder" = mtp // qwenVision // {
       model = "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf";
       chat-template-file = "${./qwen-turbo-mtp.jinja}";
     };
-    "qwen3.8-27b" = mtpNgram // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
-    "qwen3.8-27b-q5" = mtpNgram // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
-    "qwen3.8-27b-abliterated" = mtpNgram // qwenVision // { model = "Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf"; };
-    bughunter-9b = mtp // { model = "Bughunter-v10-F16.gguf"; ctx-size = 131072; };
-    bughunter-9b-q6 = mtpNgram // { model = "Bughunter-v10-Q6_K.gguf"; ctx-size = 262144; };
-    ravenx-35b-moe = mtp // { model = "RavenX-CyberAgent-35B-v5.1-Q4_K_M.gguf"; ctx-size = 131072; spec-draft-n-max = 2; };
-    gemma4-26b-moe = gemmaVision // { model = "gemma-4-26B-A4B-offsec-expert-Q4_0.gguf"; ctx-size = 131072; };
-    # The 10.7 GiB n-gram embedding in part 2 stays on disk (--lazy-mode auto). Part 1 goes on the GPU.
-    # At 131072 tokens, IQ4_XS no longer fits and --fit moves experts to the CPU.
-    qwen4-35b-a3b = mtpNgram // { model = "Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; ctx-size = 98304; };
+    "qwen3.8-27b" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
+    "qwen3.8-27b-q5" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
+    # AtomicChat's AD-IQ3_S part 1 has the same size as Unsloth's UD-IQ4_XS part 1 and keeps the MTP layer.
+    qwen4-35b-a3b-uncensored = mtp // { model = "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf"; ctx-size = 98304; };
     inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };
   };
 
@@ -71,6 +67,31 @@ let
     cmdStop = "${docker} stop ${name}";
   };
 
+  # Strata runs Qwen4 with its own engine and .strata pack (github.com/Niko1221/Strata).
+  # The folder holds Qwen4-35B-A3B-Balanced.strata, Qwen4-35B-A3B-PLE-Q4.gguf and Qwen4-35B-A3B-MTP.strata.
+  strata = {
+    cmd = lib.escapeShellArgs [
+      docker "run" "--rm" "--name" "qwen4-35b-a3b-strata"
+      "--device" "nvidia.com/gpu=all"
+      "--ulimit" "memlock=-1:-1"
+      "--shm-size" "2g"
+      "--publish" "127.0.0.1:\${PORT}:8080"
+      "--volume" "walter-strata:/data"
+      "--volume" "/home/${user}/models/Strata/Qwen4-35B-A3B:/models:ro"
+      "--env" "API_KEY"
+      "--env" "FAMILY=qwen4-35b-a3b"
+      "--env" "MODEL=Balanced"
+      "--env" "MODEL_PATH=/models"
+      "--env" "CONTEXT=131072"
+      "--env" "PARALLEL=1"
+      "ghcr.io/niko1221/strata:0.2.29-cuda13"
+    ];
+    cmdStop = "${docker} stop --time 120 qwen4-35b-a3b-strata";
+    # `--env API_KEY` copies the key from this environment, so the key is not in the process list.
+    env = [ "API_KEY=\${env.WALTER_AI_API_KEY}" ];
+    checkEndpoint = "/health";
+  };
+
   # ComfyUI shares the GPU through llama-swap. Before a text model loads,
   # this waits for queued images, unloads ComfyUI's models and ends the lease.
   releaseComfyGpu = pkgs.writeShellApplication {
@@ -101,7 +122,8 @@ let
     unloadTimeout = 3600;
   };
 
-  textModels = lib.mapAttrs llamaServer llamaModels // lib.mapAttrs vllmServer vllmModels;
+  textModels = lib.mapAttrs llamaServer llamaModels // lib.mapAttrs vllmServer vllmModels
+    // { qwen4-35b-a3b-strata = strata; };
 in
 {
   services.llama-swap = {
