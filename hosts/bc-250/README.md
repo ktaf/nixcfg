@@ -62,6 +62,30 @@ systemctl --no-pager --full status cyan-skillfish-governor-smu.service
 journalctl -u cyan-skillfish-governor-smu.service -b --no-pager
 ```
 
+## Mesa async compute
+
+[mesa-bc250.nix](mesa-bc250.nix) adds the package `mesa-bc250`: the nixpkgs Mesa with one local patch,
+[mesa-bc250-compute-queue.patch](mesa-bc250-compute-queue.patch).
+`steamos.nix` sets it as `hardware.graphics.package` and lists it in `environment.systemPackages`. All other packages use the nixpkgs Mesa.
+Do not list the stock `mesa` in `environment.systemPackages`. It adds a second RADV driver to the Vulkan loader, and games then select the stock driver.
+
+Upstream Mesa disables the compute queue on this GPU. The patch enables it, so games can run compute work in parallel with graphics work.
+The kernel is the stock NixOS kernel.
+
+Only the 64-bit Mesa is patched and built locally; `cache.nixos.org` has no patched build.
+The 32-bit Mesa is the nixpkgs package from the cache. Only 32-bit programs load it, and the games that use async compute are 64-bit.
+Shader caches are rebuilt one time after the first boot with the patched Mesa.
+
+This patch has not been hardware-tested here. The patch authors say that it needs two kernel patches.
+In Linux 7.3.8, those kernel patches change only the ROCm (KFD) paths, which games do not use.
+[bc250-async-compute-bazzite](https://github.com/tri3gubki-ops/bc250-async-compute-bazzite) tested the same Mesa change on Bazzite 7.2 kernels,
+which do not have those kernel patches.
+
+The patched Mesa is the system driver, so gamescope also uses the compute queue. A compute queue fault can stop the full screen, not only a game.
+If that occurs, boot the previous generation. Then remove the `package` line in `steamos.nix` and rebuild.
+
+A Mesa update that conflicts with the patch stops the build. Remove the overlay when upstream Mesa enables the compute queue.
+
 ## 40-CU runtime unlock
 
 The `bc250-cu-live-manager` package uses [WinnieLV's UMR workflow](https://github.com/WinnieLV/bc250-cu-live-manager)

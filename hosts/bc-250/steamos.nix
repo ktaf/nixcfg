@@ -13,7 +13,7 @@
   environment = {
     systemPackages = with pkgs; [
       # Gaming diagnostics
-      mesa
+      mesa-bc250 # The stock mesa here adds a second RADV driver, and games select it.
       mesa-demos
       vulkan-loader
       vulkan-tools
@@ -90,6 +90,9 @@
     graphics = {
       enable = true;
       enable32Bit = true;
+      package = pkgs.mesa-bc250;
     };
   };
+
+  nixpkgs.overlays = [ (import ./mesa-bc250.nix) ];
 }
