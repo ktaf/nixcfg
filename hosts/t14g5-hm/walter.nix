@@ -32,7 +32,7 @@ in
           walter-coder = textModel 98304;
           "qwen3.8-27b-coder" = textModel 65536;
           inkling-2-mini = textModel 131072;
-          qwen4-35b-a3b-uncensored = textModel 98304;
+          qwen4-35b-a3b = textModel 98304;
           qwen4-35b-a3b-strata = textModel 131072;
         };
       };

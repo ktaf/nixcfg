@@ -37,6 +37,8 @@ Performance defaults:
 - Flash attention is on, and the whole model stays on the GPU when it fits.
   If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
 - Models with an MTP layer (Qwen3.8 and Qwen4) use MTP speculative decoding.
+- Qwen3.8 and Qwen4 accept images through their vision projector (`mmproj`).
+  `walter-coder` runs the projector on the GPU. The other models run it on the CPU.
 - These models and Inkling also use `ngram-mod` speculative decoding. It drafts
   tokens that repeat the context. When the model rewrites a file, `qwen3.8-27b-coder` goes
   from about 70–90 to 341 tokens/s and Inkling from 60 to 64. Chat speed does not change.
@@ -65,8 +67,8 @@ pair that ComfyUI recommends for a 24 GB card. Keep the repository's folders in
 ## Access
 
 Run `walter-connect` once on the laptop. It copies the API key and the Open WebUI
-password to `~/.config/walter/`. `walter-coder` is Qwen4 35B-A3B (Unsloth UD-IQ4_XS).
-`claude-walter` uses `walter-coder`. `opencode-walter` uses `walter-coder` by default
-and also lists `qwen3.8-27b-coder`, `inkling-2-mini`, `qwen4-35b-a3b-uncensored` and
-`qwen4-35b-a3b-strata`.
+password to `~/.config/walter/`. `walter-coder` is Qwen4 35B-A3B Uncensored (AtomicChat
+v6 AD-IQ3_S with the Repair LoRA). `claude-walter` uses `walter-coder`. `opencode-walter`
+uses `walter-coder` by default and also lists `qwen3.8-27b-coder`, `inkling-2-mini`,
+`qwen4-35b-a3b` (Unsloth UD-IQ4_XS) and `qwen4-35b-a3b-strata`.
 Ports 8000 and 8080 are open only on the wired LAN. Use a VPN for remote access.
