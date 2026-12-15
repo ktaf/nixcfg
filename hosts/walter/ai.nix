@@ -4,21 +4,27 @@ let
   # MTP drafts with the model's MTP layer. ngram-mod drafts tokens that repeat the context,
   # for example when an agent rewrites a file.
   mtp = { spec-type = "draft-mtp,ngram-mod"; spec-draft-n-max = 3; };
+  # Qwen4 35B-A3B. The 10.7 GiB n-gram table in part 2 stays on disk (--lazy-mode auto).
+  # Part 1 goes on the GPU. Probabilistic drafts gave 5% more tokens/s at temperature 1.0.
+  qwen4 = mtp // { ctx-size = 98304; spec-draft-sampling = "probabilistic"; };
   # Image input needs the model's vision projector (mmproj) from ~/models/mmproj.
   # The 27B models leave no VRAM for it, so their projector runs on the CPU.
   qwenVision = { mmproj = "mmproj/qwen3.8-27b/mmproj-F16.gguf"; no-mmproj-offload = true; };
   llamaModels = {
-    # Qwen4 35B-A3B. The 10.7 GiB n-gram embedding in part 2 stays on disk (--lazy-mode auto).
-    # Part 1 goes on the GPU. At 131072 tokens, IQ4_XS no longer fits and --fit moves experts to the CPU.
-    walter-coder = mtp // { model = "Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; ctx-size = 98304; };
+    # At 131072 tokens, IQ4_XS no longer fits and --fit moves experts to the CPU.
+    walter-coder = qwen4 // { model = "Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; };
     "qwen3.8-27b-coder" = mtp // qwenVision // {
       model = "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf";
       chat-template-file = "${./qwen-turbo-mtp.jinja}";
     };
     "qwen3.8-27b" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf"; };
     "qwen3.8-27b-q5" = mtp // qwenVision // { model = "Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf"; ctx-size = 32768; };
-    # AtomicChat's AD-IQ3_S part 1 has the same size as Unsloth's UD-IQ4_XS part 1 and keeps the MTP layer.
-    qwen4-35b-a3b-uncensored = mtp // { model = "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf"; ctx-size = 98304; };
+    # AtomicChat v6. Part 1 is 18.22 GiB, 0.89 GiB less than Unsloth's UD-IQ4_XS.
+    # The Repair LoRA changes only the output layer. --ubatch-size 2048 cost 8% tokens/s.
+    qwen4-35b-a3b-uncensored = qwen4 // {
+      model = "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf";
+      lora = "AtomicChat/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf";
+    };
     inkling-2-mini = { model = "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf"; ctx-size = 131072; ubatch-size = 128; spec-type = "ngram-mod"; };
   };
 
@@ -49,7 +55,7 @@ let
       flash-attn = "on";
       jinja = true;
     } // flags // lib.mapAttrs (_: file: "/run/llama-swap/models/${file}")
-      (lib.getAttrs (lib.intersectLists [ "model" "mmproj" ] (lib.attrNames flags)) flags));
+      (lib.getAttrs (lib.intersectLists [ "model" "mmproj" "lora" ] (lib.attrNames flags)) flags));
   };
 
   docker = lib.getExe config.virtualisation.docker.package;
