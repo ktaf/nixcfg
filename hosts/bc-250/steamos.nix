@@ -53,6 +53,9 @@
   programs = {
     steam = {
       enable = true;
+      package = pkgs.steam.override {
+        extraEnv.RADV_PERFTEST = "nircache";
+      };
       protontricks.enable = true;
       extraCompatPackages = with pkgs; [ proton-ge-bin ];
     };
@@ -60,7 +63,16 @@
       enable = true;
       capSysNice = true;
     };
-    gamemode.enable = true;
+    gamemode = {
+      enable = true;
+      settings.custom = let
+        setRange = "PATH=/run/current-system/sw/bin cyan-skillfish-performance-mode --range";
+      in {
+        # Zero restores the governor's configured limit.
+        start = "${setRange} 1000 0";
+        end = "${setRange} 0 0";
+      };
+    };
   };
 
   # No display manager: autologin on tty1
