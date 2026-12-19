@@ -1,5 +1,8 @@
-{ ... }:
+{ config, ... }:
 
+let
+  gateway = "http://127.0.0.1:${toString config.services.llama-swap.port}";
+in
 {
   services.open-webui = {
     enable = true;
@@ -7,19 +10,26 @@
     port = 8080;
     environmentFile = "/var/lib/walter-ai/environment";
     environment = {
-      WEBUI_URL = "http://walter.local:8080";
+      WEBUI_URL = "http://walter.local:${toString config.services.open-webui.port}";
+      ENABLE_PERSISTENT_CONFIG = "false";
+      HF_HUB_OFFLINE = "1";
+
+      # Accounts
       WEBUI_AUTH = "true";
       WEBUI_ADMIN_NAME = "Kourosh";
       WEBUI_ADMIN_EMAIL = "kourosh@walter.local";
       ENABLE_SIGNUP = "false";
       BYPASS_MODEL_ACCESS_CONTROL = "true"; # Let every user use every model from llama-swap
-      ENABLE_PERSISTENT_CONFIG = "false";
+
+      # Chat
       ENABLE_OLLAMA_API = "false";
-      OPENAI_API_BASE_URL = "http://127.0.0.1:8000/v1";
+      OPENAI_API_BASE_URL = "${gateway}/v1";
       DEFAULT_MODELS = "walter-coder";
+
+      # Images
       ENABLE_IMAGE_GENERATION = "true";
       IMAGE_GENERATION_ENGINE = "comfyui";
-      COMFYUI_BASE_URL = "http://127.0.0.1:8000/upstream/comfyui_webui";
+      COMFYUI_BASE_URL = "${gateway}/upstream/comfyui_webui";
       COMFYUI_WORKFLOW = builtins.readFile ./workflows/sdxl-turbo-api.json;
       COMFYUI_WORKFLOW_NODES = builtins.toJSON [
         { type = "model"; node_ids = [ "4" ]; key = "ckpt_name"; }
@@ -32,7 +42,8 @@
       IMAGE_GENERATION_MODEL = "sd_xl_turbo_1.0_fp16.safetensors";
       IMAGE_SIZE = "512x512";
       IMAGE_STEPS = "4";
-      HF_HUB_OFFLINE = "1";
+
+      # Local chat and images do not need embeddings or transcription.
       RAG_EMBEDDING_MODEL = "";
       BYPASS_EMBEDDING_AND_RETRIEVAL = "true";
       RAG_EMBEDDING_MODEL_AUTO_UPDATE = "false";

@@ -18,25 +18,41 @@ open kernel modules. Everything comes from nixpkgs, with these exceptions:
 
 ## Models
 
-[llama-swap](https://github.com/mostlygeek/llama-swap) serves one model at a
-time on port 8000. Pick a model by name in Open WebUI or in the API request;
-llama-swap stops the old model and starts the new one. A model can use
-llama.cpp or vLLM, so you switch the engine the same way.
+[llama-swap](https://github.com/mostlygeek/llama-swap) serves one text model
+at a time on port 8000. Pick a model in Open WebUI or name it in an API request.
+[`ai.nix`](ai.nix) handles routing, GPU sharing and credentials.
 
-All models are in the list at the top of [`ai.nix`](ai.nix):
+Edit [`models.nix`](models.nix) to change a model or its launch flags.
 
-- `llamaModels`: a GGUF file in `~/models` and its `llama-server` flags.
-- `vllmModels`: a Hugging Face model ID and its `vllm serve` flags.
-- `strata`: `qwen4-35b-a3b-strata`, Qwen4 35B-A3B with Strata's Balanced pack from
-  `~/models/Strata/Qwen4-35B-A3B`.
+- For llama.cpp, add an entry to `llamaModels`. The `${models}` directory maps to
+  `~/models` on Walter.
+- vLLM downloads Gemma from Hugging Face into the `walter-huggingface` Docker volume.
+- Strata reads the Balanced pack, PLE and MTP files from `~/models/Strata/Qwen4-35B-A3B`.
 
-To add a model, copy a line, change the name and file, then rebuild.
+### Optional Qwen3.8 presets
 
-Performance defaults:
+These two GGUF files are absent on Walter. To restore either preset, put its
+file in `~/models/Unsloth`, copy its entry into `llamaModels` and rebuild.
+
+```nix
+"qwen3.8-27b" = qwen38 // {
+  model = "${models}/Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf";
+};
+
+"qwen3.8-27b-q5" = qwen38 // {
+  model = "${models}/Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf";
+  ctx-size = 32768;
+};
+```
+
+### Performance
 
 - Flash attention is on, and the whole model stays on the GPU when it fits.
   If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
 - Models with an MTP layer (Qwen3.8 and Qwen4) use MTP speculative decoding.
+- Qwen4 keeps its 10.7 GiB n-gram table on disk. Probabilistic drafts improved
+  generation speed by 5% at temperature 1.0. A microbatch of 2048 cut speed by 8%
+  on `walter-coder`.
 - Qwen3.8 and Qwen4 accept images through their vision projector (`mmproj`).
   `walter-coder` runs the projector on the GPU. The other models run it on the CPU.
 - These models and Inkling also use `ngram-mod` speculative decoding. It drafts
@@ -45,7 +61,7 @@ Performance defaults:
 - [gpu-unlock](https://github.com/Zagitta/gpu-unlock) removes the GeForce tensor-core
   limit on the 3090 before the NVIDIA driver loads ([`gpu-unlock.nix`](gpu-unlock.nix)).
 
-Measured generation speed (tokens/s):
+Measured generation speed in tokens per second
 
 | Model | Type | Without MTP | With MTP |
 | --- | --- | --- | --- |

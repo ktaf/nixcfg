@@ -3,7 +3,12 @@
 let
   host = "192.168.1.173";
   baseURL = "http://${host}:8000";
-  # Model names must match the llama-swap models in hosts/walter/ai.nix.
+
+  # Match hosts/walter/models.nix across OpenCode and Claude Code.
+  defaultModel = "walter-coder";
+  qwen4Context = 98304;
+  maxOutput = 8192;
+
   textModel = context: {
     capabilities = {
       tools = true;
@@ -12,7 +17,7 @@ let
     };
     limit = {
       inherit context;
-      output = 8192;
+      output = maxOutput;
     };
   };
 in
@@ -21,7 +26,7 @@ in
     enable = true;
     mutableSettings = true;
     settings = {
-      model = "walter/walter-coder";
+      model = "walter/${defaultModel}";
       providers.walter = {
         package = "@opencode/ai/providers/openai-compatible";
         settings = {
@@ -29,10 +34,10 @@ in
           apiKey = "{file:${config.xdg.configHome}/walter/api-key}";
         };
         models = {
-          walter-coder = textModel 98304;
+          ${defaultModel} = textModel qwen4Context;
           "qwen3.8-27b-coder" = textModel 65536;
           inkling-2-mini = textModel 131072;
-          qwen4-35b-a3b = textModel 98304;
+          qwen4-35b-a3b = textModel qwen4Context;
           qwen4-35b-a3b-strata = textModel 131072;
         };
       };
@@ -51,14 +56,20 @@ in
       text = ''
         host="''${1:-${host}}"
         credentials="''${XDG_CONFIG_HOME:-$HOME/.config}/walter"
+        response=$(ssh -o IPQoS=none -o ConnectTimeout=10 "kourosh@$host" \
+          'cat /var/lib/walter-ai/api-key /var/lib/walter-ai/admin-password')
+        mapfile -t values <<< "$response"
+        if [[ ''${#values[@]} != 2 || -z ''${values[0]} || -z ''${values[1]} ]]; then
+          echo "Expected an API key and admin password from Walter." >&2
+          exit 1
+        fi
+
         umask 077
         mkdir -p "$credentials"
-        ssh -o IPQoS=none -o ConnectTimeout=10 "kourosh@$host" \
-          'cat /var/lib/walter-ai/api-key /var/lib/walter-ai/admin-password' > "$credentials/bootstrap"
-        head -n 1 "$credentials/bootstrap" > "$credentials/api-key"
-        tail -n 1 "$credentials/bootstrap" > "$credentials/admin-password"
-        rm "$credentials/bootstrap"
-        printf 'Credentials saved in %s\nChat: http://${host}:8080\nImages: ${baseURL}/comfyui/\n' "$credentials"
+        printf '%s\n' "''${values[0]}" > "$credentials/api-key"
+        printf '%s\n' "''${values[1]}" > "$credentials/admin-password"
+        printf 'Credentials saved in %s\n' "$credentials"
+        printf 'Chat: http://%s:8080\nImages: http://%s:8000/comfyui/\n' "$host" "$host"
       '';
     })
     (pkgs.writeShellApplication {
@@ -76,13 +87,13 @@ in
         export ANTHROPIC_BASE_URL=${baseURL}
         ANTHROPIC_AUTH_TOKEN="$(cat "''${XDG_CONFIG_HOME:-$HOME/.config}/walter/api-key")"
         export ANTHROPIC_AUTH_TOKEN
-        export ANTHROPIC_MODEL=walter-coder
-        export ANTHROPIC_CUSTOM_MODEL_OPTION=walter-coder
-        export ANTHROPIC_DEFAULT_SONNET_MODEL=walter-coder
-        export ANTHROPIC_DEFAULT_OPUS_MODEL=walter-coder
-        export ANTHROPIC_DEFAULT_HAIKU_MODEL=walter-coder
-        export CLAUDE_CODE_MAX_OUTPUT_TOKENS=8192
-        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=98304
+        export ANTHROPIC_MODEL=${defaultModel}
+        export ANTHROPIC_CUSTOM_MODEL_OPTION=$ANTHROPIC_MODEL
+        export ANTHROPIC_DEFAULT_SONNET_MODEL=$ANTHROPIC_MODEL
+        export ANTHROPIC_DEFAULT_OPUS_MODEL=$ANTHROPIC_MODEL
+        export ANTHROPIC_DEFAULT_HAIKU_MODEL=$ANTHROPIC_MODEL
+        export CLAUDE_CODE_MAX_OUTPUT_TOKENS=${toString maxOutput}
+        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${toString qwen4Context}
         export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
         exec claude "$@"
       '';

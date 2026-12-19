@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   networking = {
@@ -10,7 +10,10 @@
     };
     firewall = {
       enable = true;
-      interfaces.enp3s0.allowedTCPPorts = [ 8000 8080 ];
+      interfaces.enp3s0.allowedTCPPorts = [
+        config.services.llama-swap.port
+        config.services.open-webui.port
+      ];
     };
   };
 

@@ -1,60 +1,8 @@
 { lib, pkgs, user, ... }:
 
 let
-  # ComfyUI 0.48 adds Ideogram 4.6. Remove the ComfyUI, frontend, comfy-aimdo and
-  # comfy-kitchen overrides when nixpkgs has ComfyUI 0.48 or newer.
-  python = pkgs.python3.override {
-    packageOverrides = _final: prev: {
-      torch = prev.torch-bin;
-      torchvision = prev.torchvision-bin;
-      torchaudio = prev.torchaudio-bin;
-      comfyui-frontend-package = prev.comfyui-frontend-package.overridePythonAttrs rec {
-        version = "1.61.13";
-        src = pkgs.fetchPypi {
-          pname = "comfyui_frontend_package";
-          inherit version;
-          hash = "sha256-5tvBu0gMq6YRAgXpACago03Dal8WS2PeeqOJTb6uwyE=";
-        };
-        env.COMFYUI_FRONTEND_VERSION = version;
-      };
-      comfy-aimdo = prev.comfy-aimdo.overridePythonAttrs rec {
-        version = "0.6.2";
-        src = pkgs.fetchFromGitHub {
-          owner = "Comfy-Org";
-          repo = "comfy-aimdo";
-          tag = "v${version}";
-          hash = "sha256-Kf8dPra8N7TxTdZpwgcvEVWOnjFIFMJ3Ol2pusH3PZM=";
-        };
-      };
-      comfy-kitchen = prev.comfy-kitchen.overridePythonAttrs rec {
-        version = "0.2.43";
-        src = pkgs.fetchFromGitHub {
-          owner = "Comfy-Org";
-          repo = "comfy-kitchen";
-          tag = "v${version}";
-          fetchSubmodules = true;
-          hash = "sha256-sh4JxtnsqOhFd98cBQAXvhCuqLhBdBKQxoZOwm3NheY=";
-        };
-      };
-    };
-  };
-  comfyui = (pkgs.comfyui.override { python3 = python; }).overrideAttrs (old: {
-    version = "0.48.2";
-    src = pkgs.fetchFromGitHub {
-      owner = "Comfy-Org";
-      repo = "ComfyUI";
-      tag = "v0.48.2";
-      hash = "sha256-qImwjEzWFpbDwUCLMpGIa4TbQ/pZOPFgf7/zPN3KWZs=";
-    };
-    # The template and documentation packages stay at the nixpkgs versions. ComfyUI only warns about them.
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace requirements.txt \
-        --replace-fail "comfyui-workflow-templates==0.11.132" "comfyui-workflow-templates" \
-        --replace-fail "comfyui-embedded-docs==0.5.19" "comfyui-embedded-docs"
-    '';
-  });
   ggufNodes = pkgs.callPackage ../../pkgs/comfyui-gguf.nix { };
-  # Ideogram 4.6 files from ideogram-ai/Ideogram-4.6-dev-Comfy, in ~/models/Ideogram with the repository's folders.
+  # Keep the upstream folder layout in ~/models/Ideogram.
   ideogramFiles = [
     "diffusion_models/ideogram_4.6_int8_convrot.safetensors"
     "text_encoders/qwen3vl_8b_int8_convrot.safetensors"
@@ -65,9 +13,8 @@ in
 {
   services.comfyui = {
     enable = true;
-    package = comfyui;
+    package = pkgs.callPackage ../../pkgs/comfyui.nix { };
     listen = [ "127.0.0.1" ];
-    port = 8188;
     extraPackages = ps: [ ps.gguf ps.comfyui-manager ];
     extraArgs = [
       "--disable-auto-launch"
@@ -95,13 +42,14 @@ in
       PYTHONPYCACHEPREFIX = "/var/cache/comfyui/pycache";
     };
     preStart = lib.mkAfter ''
-      mkdir -p /var/lib/comfyui/user/default/workflows
-      ln -sfn ${ggufNodes} /var/lib/comfyui/custom_nodes/ComfyUI-GGUF
-      ln -sfn ${./workflows/sdxl-turbo.json} /var/lib/comfyui/user/default/workflows/sdxl-turbo.json
-      ln -sfn ${./workflows/ideogram-4.6.json} /var/lib/comfyui/user/default/workflows/ideogram-4.6.json
+      cd /var/lib/comfyui
+      mkdir -p user/default/workflows
+      ln -sfn ${ggufNodes} custom_nodes/ComfyUI-GGUF
+      ln -sfn ${./workflows/sdxl-turbo.json} user/default/workflows/sdxl-turbo.json
+      ln -sfn ${./workflows/ideogram-4.6.json} user/default/workflows/ideogram-4.6.json
       for file in ${lib.escapeShellArgs ideogramFiles}; do
-        mkdir -p "$(dirname "/var/lib/comfyui/models/$file")"
-        ln -sfn "/var/lib/comfyui/walter-models/Ideogram/$file" "/var/lib/comfyui/models/$file"
+        mkdir -p "$(dirname "models/$file")"
+        ln -sfn "/var/lib/comfyui/walter-models/Ideogram/$file" "models/$file"
       done
     '';
     serviceConfig = {

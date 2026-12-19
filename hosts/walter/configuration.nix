@@ -1,6 +1,4 @@
-{ config, pkgs, user, ... }:
-
-{
+{ config, pkgs, user, ... }: {
   imports = [
     ./hardware-configuration.nix
     ./network.nix
@@ -12,62 +10,53 @@
     ../../_modules/git.nix
   ];
 
-  boot = {
-    kernelPackages = pkgs.linuxPackages_7_3;
-    loader = {
-      systemd-boot.enable = true;
-      efi.canTouchEfiVariables = true;
-    };
-  };
-
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
   };
   nixpkgs.config = {
     allowUnfree = true;
-    cudaCapabilities = [ "8.6" ];
+    cudaCapabilities = [ "8.6" ]; # RTX 3090
+  };
+
+  boot = {
+    kernelPackages = pkgs.linuxPackages_7_3;
+    loader = {
+      systemd-boot = {
+        enable = true;
+        configurationLimit = 3; # 512 MiB EFI partition
+      };
+      efi.canTouchEfiVariables = true;
+    };
+  };
+
+  zramSwap = {
+    enable = true;
+    memoryPercent = 25;
   };
 
   services = {
     fwupd.enable = true;
     thermald.enable = true;
-    xserver.videoDrivers = [ "nvidia" ];
-    btrfs.autoScrub = {
-      enable = true;
-      interval = "monthly";
-      fileSystems = [ "/" ];
-    };
-    smartd = {
-      enable = true;
-      autodetect = true;
-    };
+    btrfs.autoScrub.enable = true;
+    smartd.enable = true;
   };
 
   time.timeZone = "Europe/Tallinn";
-  zramSwap = {
-    enable = true;
-    memoryPercent = 25;
-  };
   i18n.defaultLocale = "en_GB.UTF-8";
 
-  users.users.${user} = {
-    isNormalUser = true;
-    description = "Kourosh";
-    extraGroups = [ "wheel" "networkmanager" ];
-  };
-
   environment.systemPackages = with pkgs; [
+    # Core utilities
     bat
     eza
-    git
     git-lfs
+    htop
     vim
-    curl
     wget
     unzip
     openssl
-    htop
+
+    # System monitoring and hardware tools
     pciutils
     ethtool
     smartmontools
@@ -79,12 +68,19 @@
     nvme-cli
     intel-gpu-tools
     libva-utils
-    rsync
     iperf
-    docker-compose
     compsize
+
+    # AI tools
+    docker-compose
     huggingface-cli
   ];
+
+  users.users.${user} = {
+    isNormalUser = true;
+    description = "Kourosh";
+    extraGroups = [ "wheel" "networkmanager" "comfyui" "docker" ];
+  };
 
   system.stateVersion = "26.05";
 }
