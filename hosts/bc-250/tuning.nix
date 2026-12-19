@@ -4,8 +4,8 @@ let
   bc250AcpiFix = pkgs.fetchFromGitHub {
     owner = "ktaf";
     repo = "bc250-acpi-fix";
-    rev = "e55543c822811d2e6daa3e8ee44e7c5193886fbd";
-    hash = "sha256-b9g/hF+otnbbI94wOJUGtyi3G1TPr0MiTcEBWRGjFs8=";
+    rev = "a5e493926dca3e15c65c1cac6678e38d16b861e9";
+    hash = "sha256-s47HVcqAn+gQjdr7X/BZtShcsTRwU5Y53QIFrBd8TXg=";
   };
   # P-state table and corrected firmware C-state table, compiled from source.
   bc250AcpiOverride = pkgs.runCommand "bc250-acpi-override.cpio"

@@ -122,7 +122,7 @@ in
       kubelogin
       kubernetes-helm
       kubeseal
-      libdigidocpp
+      # libdigidocpp
       libinput
       mcp-grafana
       mesa-demos
@@ -137,7 +137,7 @@ in
       pinact
       pre-commit
       pulseaudio
-      qdigidoc
+      # qdigidoc
       remmina
       sshfs
       subnetcalc

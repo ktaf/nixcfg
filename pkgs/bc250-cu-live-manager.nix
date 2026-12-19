@@ -16,13 +16,13 @@
 
 stdenvNoCC.mkDerivation {
   pname = "bc250-cu-live-manager";
-  version = "unstable-2026-06-08";
+  version = "unstable-2026-07-30";
 
   src = fetchFromGitHub {
     owner = "WinnieLV";
     repo = "bc250-cu-live-manager";
-    rev = "8eb45f07810af738f3e4945ea0cc29d399e378a6";
-    hash = "sha256-x//BTB7CdqZyoR4+Hjr3bZcmLk20SCE/9txhGBDUnuE=";
+    rev = "a929085d791f126ce76a60eb609610820fb08066";
+    hash = "sha256-c1+xjMI29vyxIUXsAH9I7aeQ06g/1ZcRzXjlJtru8Fc=";
   };
 
   nativeBuildInputs = [ makeWrapper ];
@@ -31,7 +31,10 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     install -Dm755 bc250-cu-live-manager.sh "$out/bin/bc250-cu-live-manager"
     patchShebangs "$out/bin/bc250-cu-live-manager"
+    # Abort cpu-unlock if the governor cannot stop or the SMU mailbox stays busy.
     substituteInPlace "$out/bin/bc250-cu-live-manager" \
+      --replace-fail 'systemctl stop "$GOVERNOR_SERVICE"' 'systemctl stop "$GOVERNOR_SERVICE" || return 1' \
+      --replace-fail '[ "$SECONDS" -lt "$deadline" ] || break' '[ "$SECONDS" -lt "$deadline" ] || return 2' \
       --replace-fail '/usr/bin/bash' '${lib.getExe bash}'
     wrapProgram "$out/bin/bc250-cu-live-manager" \
       --set-default UMR ${lib.getExe' umr "umr"} \
