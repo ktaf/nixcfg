@@ -1,5 +1,5 @@
-{ config, pkgs, inputs, user, ... }: {
-  imports = with inputs.self.nixosModules; [
+{ config, pkgs, user, ... }: {
+  imports = [
     ./hardware-configuration.nix
     ./network.nix
     ./steamos.nix
@@ -14,10 +14,6 @@
       experimental-features = [ "nix-command" "flakes" ];
       auto-optimise-store = true;
       warn-dirty = false;
-      trusted-public-keys = [
-        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      ];
-      substituters = [ "https://cache.nixos.org" ];
     };
     gc = {
       automatic = true;
@@ -47,9 +43,7 @@
     bat
     eza
     htop
-    git
     vim
-    curl
     wget
     unzip
     openssl
@@ -65,7 +59,6 @@
     usbutils
     usb-modeswitch # usb_modeswitch -KW -v 0bda -p 1a2b
     umr
-    bluez
 
     cyan-skillfish-governor-smu
   ];

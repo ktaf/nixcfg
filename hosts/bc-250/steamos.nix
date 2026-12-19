@@ -1,4 +1,4 @@
-{ pkgs, user, ... }: {
+{ config, pkgs, user, ... }: {
 
   # Minimal fonts for Steam+Proton
   fonts.packages = with pkgs; [
@@ -46,9 +46,7 @@
   services.pipewire = {
     enable = true;
     alsa.enable = true;
-    alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = false;
   };
 
   # Steam + Gamescope: boot straight into Steam Big Picture without a DM
@@ -81,17 +79,13 @@
       StandardError = "journal";
       # The /run/wrappers capability wrapper passes cap_sys_nice via AMBIENT caps,
       # setpriv strips the ambient/inheritable sets for the Steam side only; gamescope keeps its RT cap.
-      ExecStart = "/run/wrappers/bin/gamescope -e -f --mangoapp -- ${pkgs.util-linux}/bin/setpriv --ambient-caps -all --inh-caps -all ${pkgs.steam}/bin/steam -gamepadui";
+      ExecStart = "/run/wrappers/bin/gamescope -e -f --mangoapp -- ${pkgs.util-linux}/bin/setpriv --ambient-caps -all --inh-caps -all ${config.programs.steam.package}/bin/steam -gamepadui";
     };
   };
 
   hardware = {
     xone.enable = true; # XBOX Drivers
-    graphics = {
-      enable = true;
-      enable32Bit = true;
-      package = pkgs.mesa-bc250;
-    };
+    graphics.package = pkgs.mesa-bc250;
   };
 
   nixpkgs.overlays = [ (import ./mesa-bc250.nix) ];
