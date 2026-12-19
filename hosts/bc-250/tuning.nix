@@ -30,7 +30,6 @@ in
       "amd_pstate=disable"
       "processor.ignore_ppc=1"
       "ttm.pages_limit=3959290"
-      "ttm.page_pool_size=3959290"
       "usbcore.autosuspend=-1"
       "zswap.enabled=1"
       "zswap.shrinker_enabled=1"
