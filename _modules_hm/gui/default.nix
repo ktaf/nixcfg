@@ -1,6 +1,12 @@
 { pkgs, ... }:
+let
+  portals = {
+    default = "gtk";
+    "org.freedesktop.impl.portal.ScreenCast" = "wlr";
+    "org.freedesktop.impl.portal.Screenshot" = "wlr";
+  };
+in
 {
-
   imports = [
     # ./hypr
     ./gtk.nix
@@ -19,16 +25,8 @@
       xdg-desktop-portal-wlr
     ];
     config = {
-      common = {
-        default = "gtk";
-        "org.freedesktop.impl.portal.ScreenCast" = "wlr";
-        "org.freedesktop.impl.portal.Screenshot" = "wlr";
-      };
-      sway = {
-        default = "gtk";
-        "org.freedesktop.impl.portal.ScreenCast" = "wlr";
-        "org.freedesktop.impl.portal.Screenshot" = "wlr";
-      };
+      common = portals;
+      sway = portals;
     };
   };
 
@@ -38,7 +36,6 @@
   home.packages = with pkgs; [
     gtk4
     grim
-    papirus-icon-theme
     adwaita-icon-theme # Fallback icons
     hicolor-icon-theme # Base icon theme
     slurp
@@ -59,7 +56,7 @@
     wlogout
     xcur2png
 
-    ## SWAY
+    # Sway
     autotiling
     awww
 
@@ -82,13 +79,6 @@
     gvfs
     imagemagick
     nwg-look
-    libsForQt5.qt5ct
-
-    qt6Packages.qt6ct
     yad
   ];
-  home.sessionVariables = {
-    GTK_THEME = "Adwaita-dark";
-    ICON_THEME = "Papirus-Dark";
-  };
 }

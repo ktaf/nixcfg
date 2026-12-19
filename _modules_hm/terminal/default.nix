@@ -13,7 +13,6 @@
     rofimoji
     ibm-plex
     iosevka
-    hack-font
     fira-code
     fira-code-symbols
     jetbrains-mono

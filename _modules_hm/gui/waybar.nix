@@ -2,11 +2,6 @@
 
   programs.waybar = {
     enable = true;
-    # Called in sway.nix
-    # systemd = { 
-    #   enable = true;
-    #   target = "sway-session.target";
-    # };
     style = builtins.readFile ../../.config/waybar/style.css;
     settings = {
       mainBar = {
@@ -14,7 +9,7 @@
         margin = "0 0 0 0";
         layer = "bottom";
         position = "top";
-        mod = "dock";
+        mode = "dock";
         exclusive = true;
         passthrough = false;
         gtk-layer-shell = true;
@@ -74,7 +69,7 @@
           "format-disconnected" = "󰤭 Disconnected";
           "format-linked" = " {ifname} (No IP)";
           "tooltip-format" = "{essid}\nIP: {ipaddr}\nStrength: {signalStrength}%\nFreq: {frequency}MHz\nUp: {bandwidthUpBits}\nDown: {bandwidthDownBits}";
-          "on-click" = "~/.config/waybar/scripts/network/rofi-network-manager.sh";
+          "on-click" = "alacritty -e nmtui-connect";
           "on-click-right" = "nm-connection-editor";
           interval = 5;
         };
@@ -98,7 +93,7 @@
           interval = 10;
           format = " {usage}%";
           max-length = 10;
-          on-click = "alacritty -e sh -c 'htop -s PERCENT_CPU'";
+          on-click = "alacritty -e htop -s PERCENT_CPU";
         };
 
         memory = {
@@ -109,7 +104,7 @@
             warning = 70;
             critical = 90;
           };
-          "on-click" = "alacritty -e sh -c 'htop -s PERCENT_MEM'";
+          "on-click" = "alacritty -e htop -s PERCENT_MEM";
         };
 
         disk = {

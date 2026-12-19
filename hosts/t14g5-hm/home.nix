@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 let
   user = "ktaf";
+  editor = "code --wait";
 in
 {
   imports = [
@@ -10,8 +11,15 @@ in
 
   nixpkgs.config.allowUnfree = true;
 
-  # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
+
+  programs.git = {
+    lfs.enable = true;
+    settings = {
+      core.editor = editor;
+      push.autoSetupRemote = true;
+    };
+  };
 
   programs.google-chrome = {
     enable = true;
@@ -22,9 +30,6 @@ in
     ];
   };
 
-  xdg.enable = true;
-
-  # Ease usage on non-NixOS installations
   targets.genericLinux = {
     enable = true;
     gpu.enable = true;
@@ -46,7 +51,7 @@ in
     homeDirectory = "/home/${user}";
     stateVersion = "26.05";
 
-    sessionPath = [ "${config.home.homeDirectory}/.local/bin" ]; # to suport user-installed binaries like uv
+    sessionPath = [ "${config.home.homeDirectory}/.local/bin" ];
 
     sessionVariables = {
       # Wayland configuration
@@ -64,8 +69,8 @@ in
       # Default applications
       SHELL = "$HOME/.nix-profile/bin/zsh";
       TERMINAL = "alacritty";
-      VISUAL = "code --wait";
-      EDITOR = "code --wait";
+      VISUAL = editor;
+      EDITOR = editor;
       BROWSER = "google-chrome-stable";
       PAGER = "less";
 
@@ -75,19 +80,72 @@ in
       _JAVA_AWT_WM_NONREPARENTING = "1";
 
       # Work
-      KUBE_EDITOR = "code -w";
+      KUBE_EDITOR = editor;
       TENV_DETACHED_PROXY = "false";
       TG_LOG_FORMAT = "bare";
-      TG_LOG_LEVEL= "warn";
+      TG_LOG_LEVEL = "warn";
       TG_PARALLELISM = "4";
       SSH_AUTH_SOCK = "$(gpgconf --list-dirs agent-ssh-socket)";
 
+      # Local AI
       OLLAMA_IGPU_ENABLE = "1";
     };
 
     packages = with pkgs; [
+      # Desktop and communication
+      bitwarden-desktop
+      blueman
+      ffmpeg
+      mission-center
+      obsidian
+      pulseaudio
+      slack
+      telegram-desktop
+
+      # Terminal and hardware
+      bat
+      eza
+      fastfetch
+      fzf
+      htop
+      libinput
+      mesa-demos
+      ripgrep
+      usbview
+      v4l-utils
+      yq
+      # libdigidocpp
+      # qdigidoc
+
+      # Development
+      gcc
+      gh
+      gnumake
+      go
+      nodejs_26
+      pinact
+      pre-commit
+      rizin
+      uv
+      vscode
+      yamllint
+
+      # AI assistants and local inference
       antigravity-cli
       antigravity-ide
+      claude-agent-acp
+      claude-code
+      codex
+      codex-acp
+      comfyui
+      goose-cli
+      herdr
+      ollama-vulkan
+      pi-coding-agent
+      rtk
+      unsloth-desktop
+
+      # Azure and Kubernetes
       (azure-cli.withExtensions (with azure-cli-extensions; [
         azure-devops
         containerapp
@@ -98,22 +156,6 @@ in
         terraform
         dataprotection
       ]))
-      bat
-      bitwarden-desktop
-      blueman
-      claude-code
-      claude-agent-acp
-      codex
-      codex-acp
-      comfyui
-      eza
-      ffmpeg
-      fzf
-      go
-      goose-cli
-      herdr
-      htop
-      inframap
       k9s
       kind
       krew
@@ -122,77 +164,51 @@ in
       kubelogin
       kubernetes-helm
       kubeseal
-      # libdigidocpp
-      libinput
+
+      # Infrastructure and observability
+      inframap
       mcp-grafana
-      mesa-demos
-      mission-center
-      ripgrep
-      fastfetch
-      nmap
-      obsidian
-      ollama-vulkan
-      rizin
-      pi-coding-agent
-      pinact
-      pre-commit
-      pulseaudio
-      # qdigidoc
-      remmina
-      sshfs
-      subnetcalc
-      telegram-desktop
       tenv
       terraform-docs
       terraform-mcp-server
       tfautomv
       tflint
-      unsloth-desktop
-      usbview
-      uv
-      v4l-utils
       vault
-      virt-manager
       vsh
+
+      # Networking and remote access
+      nmap
+      remmina
+      sshfs
+      subnetcalc
+      virt-manager
       wayvnc
       whois
       winbox
-      yamllint
-      yq
-      nodejs_26
-      slack
-      vscode
-      rtk
-      gh
-      gnumake
-      gcc
     ];
   };
 
-  programs.git = {
-    lfs.enable = true;
-    settings = {
-      core.editor = "code --wait";
-      push.autoSetupRemote = true;
+  xdg = {
+    enable = true;
+    configFile = {
+      "environment.d/envvars.conf".text = ''
+        PATH="$HOME/.nix-profile/bin:$PATH"
+      '';
+
+      "systemd/user/snap.prompting-client.daemon.service.d/90-require-apparmor.conf".text = ''
+        [Unit]
+        ConditionPathExists=/sys/kernel/security/apparmor/features
+      '';
+
+      # Read by the apt gamemode daemon. renice needs the user in the gamemode group.
+      "gamemode.ini".text = ''
+        [general]
+        renice=10
+      '';
+
+      "swaylock/config".text = ''
+        image=${config.home.homeDirectory}/mario.gif
+      '';
     };
   };
-
-  xdg.configFile."environment.d/envvars.conf".text = ''
-    PATH="$HOME/.nix-profile/bin:$PATH"
-  '';
-
-  xdg.configFile."systemd/user/snap.prompting-client.daemon.service.d/90-require-apparmor.conf".text = ''
-    [Unit]
-    ConditionPathExists=/sys/kernel/security/apparmor/features
-  '';
-
-  # Read by the apt gamemode daemon. renice needs the user in the gamemode group.
-  xdg.configFile."gamemode.ini".text = ''
-    [general]
-    renice=10
-  '';
-
-  xdg.configFile."swaylock/config".text = ''
-    image=${config.home.homeDirectory}/mario.gif
-  '';
 }

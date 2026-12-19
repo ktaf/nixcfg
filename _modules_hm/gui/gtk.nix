@@ -1,5 +1,12 @@
-{ pkgs, ... }: {
+{ config, pkgs, ... }:
 
+let
+  settings = {
+    gtk-application-prefer-dark-theme = true;
+    gtk-icon-theme-name = config.gtk.iconTheme.name;
+  };
+in
+{
   gtk = {
     enable = true;
     theme = {
@@ -14,16 +21,15 @@
       name = "Hack Nerd Font 12";
       package = pkgs.hack-font;
     };
-    gtk3.extraConfig = {
-      gtk-application-prefer-dark-theme = true;
-      gtk-icon-theme-name = "Papirus-Dark";
-    };
-    gtk4.extraConfig = {
-      gtk-application-prefer-dark-theme = true;
-      gtk-icon-theme-name = "Papirus-Dark";
-    };
+    gtk3.extraConfig = settings;
+    gtk4.extraConfig = settings;
   };
-  # QT
+
+  home.sessionVariables = {
+    GTK_THEME = config.gtk.theme.name;
+    ICON_THEME = config.gtk.iconTheme.name;
+  };
+
   qt = {
     enable = true;
     style.name = "Adwaita-dark";
