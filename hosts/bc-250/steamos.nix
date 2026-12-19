@@ -63,26 +63,33 @@
       enable = true;
       capSysNice = true;
     };
-    gamemode = {
-      enable = true;
-      settings.custom = let
-        setRange = "PATH=/run/current-system/sw/bin cyan-skillfish-performance-mode --range";
-      in {
-        # Zero restores the governor's configured limit.
-        start = "${setRange} 1000 0";
-        end = "${setRange} 0 0";
-      };
-    };
+    gamemode.enable = true;
   };
 
   # No display manager: autologin on tty1
   services.getty.autologinUser = user;
 
+  # Steam creates app-steam-app<ID>-<PID>.scope for each game.
+  systemd.user.services.bc250-game-clock = {
+    description = "Request a 1000 MHz GPU minimum for Steam games";
+    wantedBy = [ "app-steam-.scope" ];
+    unitConfig.StopWhenUnneeded = true;
+    path = [ pkgs.bash ];
+    serviceConfig = let
+      setRange = "${pkgs.cyan-skillfish-governor-smu}/bin/cyan-skillfish-performance-mode --range";
+    in {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${setRange} 1000 0";
+      ExecStopPost = "${setRange} 0 0";
+    };
+  };
+
   systemd.user.services.steam-gamescope = {
     description = "Steam in Gamescope (TTY1)";
     wantedBy = [ "default.target" ];
     path = [ "/run/wrappers" "/run/current-system/sw" pkgs.mangohud pkgs.gamescope ];
-    environment.MANGOHUD_CONFIG = "preset=2";
+    environment.MANGOHUD_CONFIG = "preset=2,cpu_mhz,gpu_core_clock,cpu_temp,gpu_temp";
     serviceConfig = {
       Type = "simple";
       Restart = "on-failure";

@@ -62,12 +62,15 @@ in
   environment.etc."cyan-skillfish-governor-smu/config.toml".source =
     (pkgs.formats.toml { }).generate "cyan-skillfish-governor-smu.toml" {
       timing.burst-samples = 32;
-      timing.down-events = 30;
-      timing.ramp-rates.normal = 5;
+      # Leave time for D-Bus after 65 × 2 ms samples. Keep 100 MHz steps and a 4 s delay.
+      timing.intervals.adjust = 160000;
+      timing.down-events = 25;
+      timing.ramp-rates.normal = 0.625;
       frequency-thresholds.adjust = 100;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
       temperature.throttling = false;
+      gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
         { frequency = 350; voltage = 700; }
