@@ -66,11 +66,12 @@ in
       timing.intervals.adjust = 160000;
       timing.down-events = 25;
       timing.ramp-rates.normal = 0.625;
+      timing.ramp-rates.burst = 1.25;
       frequency-thresholds.adjust = 50;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
       temperature.throttling = 85;
-      temperature.throttling_recovery = 80;
+      temperature.throttling_recovery = 84;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [

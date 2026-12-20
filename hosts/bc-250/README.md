@@ -21,7 +21,7 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
 * The GPU runs between 350 MHz at 700 mV and 1500 MHz at 909 mV. The upper point uses the previous curve's voltage at 1500 MHz.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Above 85°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 80°C it restores the ceiling.
+* Above 85°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 84°C it restores the ceiling.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
@@ -44,7 +44,8 @@ The 160 ms cycle leaves time for D-Bus requests between batches.
 | `load-target.lower` | 0.7 | 0.65 | Clock may fall when the GPU is busy less than 65% of the time |
 | `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 100 MHz per 160 ms cycle |
 | `timing.down-events` | 10 | 25 | About 4 seconds of low load before stepping down |
-| `timing.burst-samples` | 48 (96 ms) | 32 (64 ms) | Continuous GPU work reaches the current ceiling sooner |
+| `timing.burst-samples` | 48 (96 ms) | 32 (64 ms) | Continuous GPU work triggers a burst after about 64 ms |
+| `timing.ramp-rates.burst` | 200 × normal | 1.25 MHz/ms | Each burst adds up to 200 MHz per 160 ms cycle, including after thermal recovery |
 
 Change the governor settings in `tuning.nix`, then rebuild:
 
