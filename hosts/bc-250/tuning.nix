@@ -79,8 +79,7 @@ in
       frequency-thresholds.adjust = 25;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
-      temperature.throttling = 99;
-      temperature.throttling_recovery = 98;
+      temperature.throttling = false;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
