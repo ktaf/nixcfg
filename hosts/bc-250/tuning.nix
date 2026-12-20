@@ -84,7 +84,7 @@ in
       gpu-usage.temp-read = "sysfs";
       safe-points = [
         { frequency = 350; voltage = 700; }
-        { frequency = 2000; voltage = 1000; }
+        { frequency = 2000; voltage = 980; }
       ];
       dbus.enabled = true;
     };
