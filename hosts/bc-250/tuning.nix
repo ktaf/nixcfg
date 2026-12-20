@@ -43,7 +43,7 @@ in
     };
   };
 
-  powerManagement.cpuFreqGovernor = "schedutil";
+  powerManagement.cpuFreqGovernor = "performance";
 
   # zswap sends pages that do not compress to the NVMe; zram kept them in RAM.
   swapDevices = [{ device = "/swapfile"; size = 16 * 1024; }];
