@@ -70,13 +70,13 @@ in
       frequency-thresholds.adjust = 50;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
-      temperature.throttling = 85;
-      temperature.throttling_recovery = 84;
+      temperature.throttling = 99;
+      temperature.throttling_recovery = 98;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
         { frequency = 350; voltage = 700; }
-        { frequency = 1500; voltage = 909; }
+        { frequency = 2000; voltage = 1000; }
       ];
       dbus.enabled = true;
     };

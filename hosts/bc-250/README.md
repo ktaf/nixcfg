@@ -19,9 +19,9 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * Upstream: [filippor/cyan-skillfish-governor](https://github.com/filippor/cyan-skillfish-governor)
 * [configuration.nix](configuration.nix) installs the package.
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
-* The GPU runs between 350 MHz at 700 mV and 1500 MHz at 909 mV. The upper point uses the previous curve's voltage at 1500 MHz.
+* The GPU runs between 350 MHz at 700 mV and 2000 MHz at 1000 mV.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Above 85°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 84°C it restores the ceiling.
+* Above 99°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 98°C it restores the ceiling.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
@@ -32,7 +32,7 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 ### Clock response in games
 
 Press Play in Steam. Each `app-steam-app<ID>-<PID>.scope` pulls in [bc250-game-clock.service](steamos.nix).
-The first game requests a 1000 MHz minimum. When the last game exits, the governor returns to the 350–1500 MHz range, subject to thermal limits.
+The first game requests a 1000 MHz minimum. When the last game exits, the governor returns to the 350–2000 MHz range, subject to thermal limits.
 This works without per-game launch options. Opening the dashboard while a game runs keeps the game minimum.
 
 Safe points define the voltage curve. The governor samples GPU load 65 times at 2 ms intervals.
@@ -123,9 +123,9 @@ This updates live hardware dispatch. The driver's cached CU count and Vulkan rep
 A readback of the routing masks alone does not prove performance gains or CU correctness; compare the same workload before and after.
 GPU resets may clear the live register settings. The boot service does not watch for resets.
 
-With 40 CUs and a 2000 MHz ceiling, GPU edge and CPU Tctl reached 107°C during Gears.
+With 40 CUs, a 2000 MHz ceiling and governor throttling disabled, GPU edge reached 111°C in the Gears pause menu.
 The [original project's results](https://github.com/duggasco/bc250-40cu-unlock) also show increased power and temperature with 40 CUs.
-Both boot profiles cap the GPU at 1500 MHz. The CPU uses `schedutil` to scale with load across its full frequency range.
+Both boot profiles use the same GPU limits. The CPU uses `schedutil` to scale with load across its full frequency range.
 
 Build just the tool with `nix build .#bc250-cu-live-manager`.
 Do not use its imperative `install-service` command on NixOS; [cu-unlock.nix](cu-unlock.nix) manages the boot service.
