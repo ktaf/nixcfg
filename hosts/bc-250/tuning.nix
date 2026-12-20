@@ -59,6 +59,14 @@ in
     AllowSuspendThenHibernate = "no";
   };
 
+  nixpkgs.overlays = [
+    (_: prev: {
+      cyan-skillfish-governor-smu = prev.cyan-skillfish-governor-smu.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./governor-thermal-limit.patch ];
+      });
+    })
+  ];
+
   environment.etc."cyan-skillfish-governor-smu/config.toml".source =
     (pkgs.formats.toml { }).generate "cyan-skillfish-governor-smu.toml" {
       # Leave time for D-Bus after 65 × 1 ms samples.

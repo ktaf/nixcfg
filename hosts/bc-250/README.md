@@ -21,7 +21,8 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
 * The GPU runs between 350 MHz at 700 mV and 2000 MHz at 1000 mV.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Above 99°C GPU edge, the governor lowers the ceiling by 25 MHz per cycle, even below the game minimum. Below 98°C it restores the ceiling.
+* Above 99°C GPU edge, the [local patch](governor-thermal-limit.patch) blocks clock increases while the governor lowers the ceiling by 25 MHz per cycle.
+  The ceiling can fall below the game minimum. Below 98°C the governor restores the requested ceiling.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
