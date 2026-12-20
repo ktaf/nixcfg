@@ -19,9 +19,9 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * Upstream: [filippor/cyan-skillfish-governor](https://github.com/filippor/cyan-skillfish-governor)
 * [configuration.nix](configuration.nix) installs the package.
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
-* The configured frequency/voltage points are 350 MHz at 700 mV and 2000 MHz at 1000 mV.
+* The GPU runs between 350 MHz at 700 mV and 1500 MHz at 909 mV. The upper point uses the previous curve's voltage at 1500 MHz.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Governor software thermal throttling is disabled; firmware thermal limits are unchanged.
+* Above 85°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 80°C it restores the ceiling.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
@@ -29,13 +29,10 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * D-Bus support enables the packaged `cyan-skillfish-performance-mode` helper.
 * The service includes `util-linux` in its command path for the GPU metrics bind mount.
 
-A 2050 MHz point is commented out. Two 20-second vkmark blur runs gained about 1.5–2.2% over their paired 2000 MHz baselines,
-but cooldown freezes occurred during testing.
-
 ### Clock response in games
 
 Press Play in Steam. Each `app-steam-app<ID>-<PID>.scope` pulls in [bc250-game-clock.service](steamos.nix).
-The first game requests a 1000 MHz minimum. When the last game exits, the governor restores its 350–2000 MHz range.
+The first game requests a 1000 MHz minimum. When the last game exits, the governor returns to the 350–1500 MHz range, subject to thermal limits.
 This works without per-game launch options. Opening the dashboard while a game runs keeps the game minimum.
 
 Safe points define the voltage curve. The governor samples GPU load 65 times at 2 ms intervals.
@@ -47,10 +44,7 @@ The 160 ms cycle leaves time for D-Bus requests between batches.
 | `load-target.lower` | 0.7 | 0.65 | Clock may fall when the GPU is busy less than 65% of the time |
 | `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 100 MHz per 160 ms cycle |
 | `timing.down-events` | 10 | 25 | About 4 seconds of low load before stepping down |
-| `timing.burst-samples` | 48 (96 ms) | 32 (64 ms) | Continuous GPU work jumps to 2000 MHz sooner |
-
-For governor v0.4.14, `temperature.throttling = false` disables the software limiter through the parser's non-integer fallback.
-It logs a type warning and uses no threshold. Omitting the setting restores the default 85°C threshold; `0` means 0°C.
+| `timing.burst-samples` | 48 (96 ms) | 32 (64 ms) | Continuous GPU work reaches the current ceiling sooner |
 
 Change the governor settings in `tuning.nix`, then rebuild:
 
@@ -128,10 +122,9 @@ This updates live hardware dispatch. The driver's cached CU count and Vulkan rep
 A readback of the routing masks alone does not prove performance gains or CU correctness; compare the same workload before and after.
 GPU resets may clear the live register settings. The boot service does not watch for resets.
 
-The 2000 MHz / 1000 mV ceiling and disabled governor throttling are unchanged.
-Our previous 24-CU test reached 85°C at 2000 MHz. The [original project's results](https://github.com/duggasco/bc250-40cu-unlock)
-show higher power and temperature with 40 CUs and recommend starting at 1500 MHz / 900 mV.
-This profile has not been hardware-tested here.
+With 40 CUs and a 2000 MHz ceiling, GPU edge and CPU Tctl reached 107°C during Gears.
+The [original project's results](https://github.com/duggasco/bc250-40cu-unlock) also show increased power and temperature with 40 CUs.
+Both boot profiles cap the GPU at 1500 MHz. The CPU uses `schedutil` to scale with load across its full frequency range.
 
 Build just the tool with `nix build .#bc250-cu-live-manager`.
 Do not use its imperative `install-service` command on NixOS; [cu-unlock.nix](cu-unlock.nix) manages the boot service.
@@ -161,7 +154,7 @@ from [ktaf/bc250-acpi-fix](https://github.com/ktaf/bc250-acpi-fix), a fork of th
 To update, push to the fork, then change `rev` and `hash` in [tuning.nix](tuning.nix).
 
 After the fix, idle Steam UI dropped from 36–62 W / 69–71 °C to 32–37 W / 60 °C Tctl (24-CU boot, one sample each, not a controlled test).
-Single-core boost still reaches about 3.5 GHz.
+Single-core boost reached about 3.5 GHz with the performance governor.
 With 40 CUs, the SMU governor, vkmark `effect2d` and 40% load on all 12 threads, CC6 on and off measured the same:
 about 140 W PPT and the same vkmark score. Both runs reached 95 °C Tctl within 50 seconds.
 

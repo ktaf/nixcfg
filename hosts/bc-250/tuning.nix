@@ -43,7 +43,7 @@ in
     };
   };
 
-  powerManagement.cpuFreqGovernor = "performance";
+  powerManagement.cpuFreqGovernor = "schedutil";
 
   # zswap sends pages that do not compress to the NVMe; zram kept them in RAM.
   swapDevices = [{ device = "/swapfile"; size = 16 * 1024; }];
@@ -66,16 +66,16 @@ in
       timing.intervals.adjust = 160000;
       timing.down-events = 25;
       timing.ramp-rates.normal = 0.625;
-      frequency-thresholds.adjust = 100;
+      frequency-thresholds.adjust = 50;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
-      temperature.throttling = false;
+      temperature.throttling = 85;
+      temperature.throttling_recovery = 80;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
         { frequency = 350; voltage = 700; }
-        { frequency = 2000; voltage = 1000; }
-        # { frequency = 2050; voltage = 1000; }
+        { frequency = 1500; voltage = 909; }
       ];
       dbus.enabled = true;
     };
