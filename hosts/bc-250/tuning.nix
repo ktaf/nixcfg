@@ -61,13 +61,14 @@ in
 
   environment.etc."cyan-skillfish-governor-smu/config.toml".source =
     (pkgs.formats.toml { }).generate "cyan-skillfish-governor-smu.toml" {
-      timing.burst-samples = 32;
-      # Leave time for D-Bus after 65 × 2 ms samples. Keep 100 MHz steps and a 4 s delay.
-      timing.intervals.adjust = 160000;
+      # Leave time for D-Bus after 65 × 1 ms samples.
+      timing.intervals.sample = 1000;
+      timing.intervals.adjust = 80000;
+      timing.burst-samples = 64;
       timing.down-events = 25;
       timing.ramp-rates.normal = 0.625;
       timing.ramp-rates.burst = 1.25;
-      frequency-thresholds.adjust = 50;
+      frequency-thresholds.adjust = 25;
       load-target.upper = 0.85;
       load-target.lower = 0.65;
       temperature.throttling = 99;

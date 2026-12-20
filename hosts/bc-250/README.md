@@ -21,7 +21,7 @@ This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom f
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
 * The GPU runs between 350 MHz at 700 mV and 2000 MHz at 1000 mV.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Above 99°C GPU edge, the governor lowers the ceiling by 50 MHz per cycle, even below the game minimum. Below 98°C it restores the ceiling.
+* Above 99°C GPU edge, the governor lowers the ceiling by 25 MHz per cycle, even below the game minimum. Below 98°C it restores the ceiling.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
@@ -35,17 +35,17 @@ Press Play in Steam. Each `app-steam-app<ID>-<PID>.scope` pulls in [bc250-game-c
 The first game requests a 1000 MHz minimum. When the last game exits, the governor returns to the 350–2000 MHz range, subject to thermal limits.
 This works without per-game launch options. Opening the dashboard while a game runs keeps the game minimum.
 
-Safe points define the voltage curve. The governor samples GPU load 65 times at 2 ms intervals.
-The 160 ms cycle leaves time for D-Bus requests between batches.
+Safe points define the voltage curve. The governor samples GPU load 65 times at 1 ms intervals.
+The 80 ms cycle halves the step sizes while keeping the same nominal ramp rates.
 
 | Setting | Default / before | Now | Effect |
 |---|---|---|---|
 | `load-target.upper` | 0.95 | 0.85 | Clock rises when the GPU is busy more than 85% of the time, leaving frame-time headroom |
 | `load-target.lower` | 0.7 | 0.65 | Clock may fall when the GPU is busy less than 65% of the time |
-| `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 100 MHz per 160 ms cycle |
-| `timing.down-events` | 10 | 25 | About 4 seconds of low load before stepping down |
-| `timing.burst-samples` | 48 (96 ms) | 32 (64 ms) | Continuous GPU work triggers a burst after about 64 ms |
-| `timing.ramp-rates.burst` | 200 × normal | 1.25 MHz/ms | Each burst adds up to 200 MHz per 160 ms cycle, including after thermal recovery |
+| `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 50 MHz per 80 ms cycle |
+| `timing.down-events` | 10 | 25 | About 2 seconds of low load per 50 MHz drop |
+| `timing.burst-samples` | 32 × 2 ms | 64 × 1 ms | A burst still requires about 64 ms of continuous GPU work |
+| `timing.ramp-rates.burst` | 200 × normal | 1.25 MHz/ms | Each burst adds up to 100 MHz per 80 ms cycle, including after thermal recovery |
 
 Change the governor settings in `tuning.nix`, then rebuild:
 
