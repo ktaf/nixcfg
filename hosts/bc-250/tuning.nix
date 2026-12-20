@@ -59,21 +59,13 @@ in
     AllowSuspendThenHibernate = "no";
   };
 
-  nixpkgs.overlays = [
-    (_: prev: {
-      cyan-skillfish-governor-smu = prev.cyan-skillfish-governor-smu.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./governor-thermal-limit.patch ];
-      });
-    })
-  ];
-
   environment.etc."cyan-skillfish-governor-smu/config.toml".source =
     (pkgs.formats.toml { }).generate "cyan-skillfish-governor-smu.toml" {
       # Leave time for D-Bus after 65 × 1 ms samples.
       timing.intervals.sample = 1000;
       timing.intervals.adjust = 80000;
       timing.burst-samples = 64;
-      timing.down-events = 25;
+      timing.down-events = 10;
       timing.ramp-rates.normal = 0.625;
       timing.ramp-rates.burst = 1.25;
       frequency-thresholds.adjust = 25;

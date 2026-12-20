@@ -14,15 +14,15 @@ This repo focuses on *control, reproducibility, and performance* rather than mim
 
 ## GPU Governor
 
-This host uses `cyan-skillfish-governor-smu` from nixpkgs. The previous custom flake has been retired.
+This host uses the stock `cyan-skillfish-governor-smu` package from nixpkgs.
 
 * Upstream: [filippor/cyan-skillfish-governor](https://github.com/filippor/cyan-skillfish-governor)
 * [configuration.nix](configuration.nix) installs the package.
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
-* The GPU runs between 350 MHz at 700 mV and 2000 MHz at 1000 mV.
+* The governor interpolates voltage between 350 MHz at 700 mV and 2000 MHz at 980 mV.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
-* Above 99°C GPU edge, the [local patch](governor-thermal-limit.patch) blocks clock increases while the governor lowers the ceiling by 25 MHz per cycle.
-  The ceiling can fall below the game minimum. Below 98°C the governor restores the requested ceiling.
+* In v0.4.15, `temperature.throttling = false` disables the governor's thermal limiter through a parser fallback.
+  The governor expects an integer and logs a warning. Omitting the setting restores the 85°C default.
 * `gpu-usage.temp-read = "sysfs"` reads the GPU temperature from hwmon `temp1_input` instead of keeping a DRM handle open.
   It is the same sensor. Without the DRM handle, gamescope session handovers are faster
   ([measured](https://github.com/MastaG/linux-cachyos-bc250#cyan-skillfish-governor-recommendations) at 0.09 s instead of 4.4 s).
@@ -36,17 +36,16 @@ Press Play in Steam. Each `app-steam-app<ID>-<PID>.scope` pulls in [bc250-game-c
 The first game requests a 1000 MHz minimum. When the last game exits, the governor returns to the 350–2000 MHz range, subject to thermal limits.
 This works without per-game launch options. Opening the dashboard while a game runs keeps the game minimum.
 
-Safe points define the voltage curve. The governor samples GPU load 65 times at 1 ms intervals.
-The 80 ms cycle halves the step sizes while keeping the same nominal ramp rates.
+The governor samples GPU load 65 times at 1 ms intervals and adjusts the clock every 80 ms.
 
 | Setting | Default / before | Now | Effect |
 |---|---|---|---|
 | `load-target.upper` | 0.95 | 0.85 | Clock rises when the GPU is busy more than 85% of the time, leaving frame-time headroom |
 | `load-target.lower` | 0.7 | 0.65 | Clock may fall when the GPU is busy less than 65% of the time |
 | `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 50 MHz per 80 ms cycle |
-| `timing.down-events` | 10 | 25 | About 2 seconds of low load per 50 MHz drop |
+| `timing.down-events` | 25 | 10 | About 800 ms of sustained low load per 50 MHz drop |
 | `timing.burst-samples` | 32 × 2 ms | 64 × 1 ms | A burst still requires about 64 ms of continuous GPU work |
-| `timing.ramp-rates.burst` | 200 × normal | 1.25 MHz/ms | Each burst adds up to 100 MHz per 80 ms cycle, including after thermal recovery |
+| `timing.ramp-rates.burst` | 200 × normal | 1.25 MHz/ms | Each burst adds up to 100 MHz per 80 ms cycle |
 
 Change the governor settings in `tuning.nix`, then rebuild:
 
@@ -126,7 +125,7 @@ GPU resets may clear the live register settings. The boot service does not watch
 
 With 40 CUs, a 2000 MHz ceiling and governor throttling disabled, GPU edge reached 111°C in the Gears pause menu.
 The [original project's results](https://github.com/duggasco/bc250-40cu-unlock) also show increased power and temperature with 40 CUs.
-Both boot profiles use the same GPU limits. The CPU uses `schedutil` to scale with load across its full frequency range.
+Both boot profiles use the same GPU limits and the `performance` CPU governor.
 
 Build just the tool with `nix build .#bc250-cu-live-manager`.
 Do not use its imperative `install-service` command on NixOS; [cu-unlock.nix](cu-unlock.nix) manages the boot service.
@@ -173,24 +172,23 @@ If CC6 causes instability, add `processor.max_cstate=1` to `boot.kernelParams` t
 ## Storage and memory
 
 * Root uses Btrfs with `compress=zstd:3`, `noatime`, and SSD options. `/boot` uses FAT without compression.
-* Zram swap is enabled with a logical capacity of 50% of kernel-visible RAM. Its physical RAM use grows with stored data.
-* The pinned NixOS configuration selects `zstd` for zram. No disk swap or zram writeback device is configured.
-* `vm.swappiness = 180` favors compressed swap relative to reclaiming filesystem cache; it is not a percentage of RAM to swap.
+* Zswap caches compressed pages in RAM and uses the 16 GiB NVMe swap file at `/swapfile` for backing storage.
+* The zswap shrinker can write cold pages to disk under memory pressure. `vm.swappiness` is 100.
 * SSD TRIM runs weekly. Automatic Btrfs scrubbing is not enabled.
 
 Check the running system:
 
 ```bash
 findmnt -no FSTYPE,OPTIONS /
-zramctl
+cat /sys/module/zswap/parameters/{enabled,compressor,max_pool_percent,shrinker_enabled}
+grep -E '^(Zswap|Zswapped|SwapFree):' /proc/meminfo
 swapon --show
 free -h
 sysctl vm.swappiness vm.page-cluster vm.watermark_boost_factor vm.watermark_scale_factor
 systemctl status fstrim.timer --no-pager
 ```
 
-In `zramctl`, `DATA` is the uncompressed data size, `COMPR` is its compressed size, and `TOTAL` includes RAM overhead.
-Filesystem mount options describe the compression policy, not the compression ratio of existing files.
+`Zswap` shows RAM used by the compressed pool. `Zswapped` shows the original size of those pages.
 
 ## Removing a previous Decky installation
 
