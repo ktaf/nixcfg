@@ -71,7 +71,8 @@ in
       frequency-thresholds.adjust = 25;
       load-target.upper = 0.85;
       load-target.lower = 0.70;
-      temperature.throttling = false;
+      temperature.throttling = 90;
+      temperature.throttling_recovery = 85;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
@@ -81,9 +82,9 @@ in
         { frequency = 1175; voltage = 850; }
         { frequency = 1500; voltage = 900; }
         { frequency = 1600; voltage = 910; }
-        { frequency = 1700; voltage = 920; }
-        { frequency = 1850; voltage = 930; }
-        { frequency = 2000; voltage = 960; }
+        { frequency = 1700; voltage = 925; }
+        { frequency = 1850; voltage = 940; }
+        { frequency = 2000; voltage = 980; }
       ];
       dbus.enabled = true;
     };
