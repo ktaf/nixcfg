@@ -19,7 +19,7 @@ This host uses the stock `cyan-skillfish-governor-smu` package from nixpkgs.
 * Upstream: [filippor/cyan-skillfish-governor](https://github.com/filippor/cyan-skillfish-governor)
 * [configuration.nix](configuration.nix) installs the package.
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
-* The governor interpolates voltage between 350 MHz at 700 mV and 2000 MHz at 980 mV.
+* The voltage curve follows [v0.4.15 defaults](https://github.com/filippor/cyan-skillfish-governor/blob/v0.4.15/default-config.toml) from 500 to 2000 MHz, with an extra idle point at 350 MHz and 700 mV.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
 * In v0.4.15, `temperature.throttling = false` disables the governor's thermal limiter through a parser fallback.
   The governor expects an integer and logs a warning. Omitting the setting restores the 85°C default.
@@ -41,7 +41,7 @@ The governor samples GPU load 65 times at 1 ms intervals and adjusts the clock e
 | Setting | Default / before | Now | Effect |
 |---|---|---|---|
 | `load-target.upper` | 0.95 | 0.85 | Clock rises when the GPU is busy more than 85% of the time, leaving frame-time headroom |
-| `load-target.lower` | 0.7 | 0.65 | Clock may fall when the GPU is busy less than 65% of the time |
+| `load-target.lower` | 0.65 | 0.70 | Clock may fall when the GPU is busy less than 70% of the time |
 | `timing.ramp-rates.normal` | 1 | 0.625 MHz/ms | 50 MHz per 80 ms cycle |
 | `timing.down-events` | 25 | 10 | About 800 ms of sustained low load per 50 MHz drop |
 | `timing.burst-samples` | 32 × 2 ms | 64 × 1 ms | A burst still requires about 64 ms of continuous GPU work |

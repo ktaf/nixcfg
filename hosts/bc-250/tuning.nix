@@ -70,13 +70,20 @@ in
       timing.ramp-rates.burst = 1.25;
       frequency-thresholds.adjust = 25;
       load-target.upper = 0.85;
-      load-target.lower = 0.65;
+      load-target.lower = 0.70;
       temperature.throttling = false;
       gpu-usage.fix-freq = true;
       gpu-usage.temp-read = "sysfs";
       safe-points = [
         { frequency = 350; voltage = 700; }
-        { frequency = 2000; voltage = 980; }
+        { frequency = 500; voltage = 700; }
+        { frequency = 1000; voltage = 800; }
+        { frequency = 1175; voltage = 850; }
+        { frequency = 1500; voltage = 900; }
+        { frequency = 1600; voltage = 910; }
+        { frequency = 1700; voltage = 920; }
+        { frequency = 1850; voltage = 930; }
+        { frequency = 2000; voltage = 960; }
       ];
       dbus.enabled = true;
     };
