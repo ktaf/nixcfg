@@ -19,7 +19,8 @@ This host uses the stock `cyan-skillfish-governor-smu` package from nixpkgs.
 * Upstream: [filippor/cyan-skillfish-governor](https://github.com/filippor/cyan-skillfish-governor)
 * [configuration.nix](configuration.nix) installs the package.
 * [tuning.nix](tuning.nix) generates `/etc/cyan-skillfish-governor-smu/config.toml` and starts the systemd service at boot.
-* The voltage curve follows [v0.4.15 defaults](https://github.com/filippor/cyan-skillfish-governor/blob/v0.4.15/default-config.toml) from 500 to 2000 MHz, with an extra idle point at 350 MHz and 700 mV.
+* The voltage curve follows [v0.4.15 defaults](https://github.com/filippor/cyan-skillfish-governor/blob/v0.4.15/default-config.toml) from 500 to 1600 MHz, with an idle point at 350 MHz and 700 mV.
+  The upper points are 925 mV at 1700 MHz, 940 mV at 1850 MHz and 980 mV at 2000 MHz.
 * `gpu-usage.fix-freq` supplies the SMU clock to `sensors` and MangoHud. The stock reading can be wrong with eight cores enabled.
 * Above 90°C GPU edge, the governor lowers the clock ceiling by 25 MHz per cycle, even below the game minimum.
   It holds the reduced ceiling until GPU edge falls below 85°C, then restores the 2000 MHz ceiling.
@@ -174,6 +175,7 @@ If CC6 causes instability, add `processor.max_cstate=1` to `boot.kernelParams` t
 * Root uses Btrfs with `compress=zstd:3`, `noatime`, and SSD options. `/boot` uses FAT without compression.
 * Zswap caches compressed pages in RAM and uses the 16 GiB NVMe swap file at `/swapfile` for backing storage.
 * The zswap shrinker can write cold pages to disk under memory pressure. `vm.swappiness` is 100.
+* `vm.watermark_scale_factor = 200` starts background reclaim earlier to leave more free memory for bursts of GPU allocations.
 * SSD TRIM runs weekly. Automatic Btrfs scrubbing is not enabled.
 
 Check the running system:
