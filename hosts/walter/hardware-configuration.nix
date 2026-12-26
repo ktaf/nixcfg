@@ -8,23 +8,25 @@
     kernelModules = [ "kvm-intel" ];
   };
 
-  fileSystems = let
-    btrfs = options: {
-      device = "/dev/disk/by-uuid/06ca0142-42bb-4b9a-bb6d-560a7753adfa";
-      fsType = "btrfs";
-      options = options ++ [ "compress=zstd:3" "noatime" "discard=async" ];
-    };
-  in {
-    "/" = btrfs [ ];
-    "/home" = btrfs [ "subvol=home" ];
-    "/nix" = btrfs [ "subvol=nix" ];
+  fileSystems =
+    let
+      btrfs = options: {
+        device = "/dev/disk/by-uuid/06ca0142-42bb-4b9a-bb6d-560a7753adfa";
+        fsType = "btrfs";
+        options = options ++ [ "compress=zstd:3" "noatime" "discard=async" ];
+      };
+    in
+    {
+      "/" = btrfs [ ];
+      "/home" = btrfs [ "subvol=home" ];
+      "/nix" = btrfs [ "subvol=nix" ];
 
-    "/boot" = {
-      device = "/dev/disk/by-uuid/E88D-FB1E";
-      fsType = "vfat";
-      options = [ "fmask=0077" "dmask=0077" ];
+      "/boot" = {
+        device = "/dev/disk/by-uuid/E88D-FB1E";
+        fsType = "vfat";
+        options = [ "fmask=0077" "dmask=0077" ];
+      };
     };
-  };
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   services.xserver.videoDrivers = [ "nvidia" ];

@@ -96,7 +96,7 @@ in
       bitwarden-desktop
       blueman
       ffmpeg
-      mission-center
+      # mission-center
       obsidian
       pulseaudio
       slack
@@ -133,8 +133,8 @@ in
       # AI assistants and local inference
       antigravity-cli
       antigravity-ide
-      claude-agent-acp
-      claude-code
+      # claude-agent-acp
+      # claude-code
       codex
       codex-acp
       comfyui

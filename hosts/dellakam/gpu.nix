@@ -18,7 +18,7 @@ let
   nv-codec-headers-11 = pkgs.nv-codec-headers-11.overrideAttrs (_: rec {
     version = "11.1.5.4";
     src = pkgs.fetchgit {
-      url = "https://git.videolan.org/git/ffmpeg/nv-codec-headers.git";
+      url = "https://github.com/FFmpeg/nv-codec-headers.git";
       rev = "n${version}";
       hash = "sha256-oDIzqeSx9YCp674qhveMzi+0gjaR5H4+W12E0/7EFjE=";
     };

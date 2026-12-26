@@ -24,17 +24,6 @@
       keyutils
       pulseaudio
     ];
-
-    sessionVariables = {
-      # Force RADV driver (not AMDVLK)
-      AMD_VULKAN_ICD = "RADV";
-
-      # On-disk cache under ~/.cache; default is 1G, which re-stutters on replay.
-      MESA_SHADER_CACHE_MAX_SIZE = "32G";
-
-      # # Use Zink (OpenGL over Vulkan) for better performance
-      # MESA_LOADER_DRIVER_OVERRIDE = "zink";
-    };
   };
 
   # Controllers / input
@@ -75,14 +64,16 @@
     wantedBy = [ "app-steam-.scope" ];
     unitConfig.StopWhenUnneeded = true;
     path = [ pkgs.bash ];
-    serviceConfig = let
-      setRange = "${pkgs.cyan-skillfish-governor-smu}/bin/cyan-skillfish-performance-mode --range";
-    in {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${setRange} 1000 0";
-      ExecStopPost = "${setRange} 0 0";
-    };
+    serviceConfig =
+      let
+        setRange = "${pkgs.cyan-skillfish-governor-smu}/bin/cyan-skillfish-performance-mode --range";
+      in
+      {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${setRange} 1000 0";
+        ExecStopPost = "${setRange} 0 0";
+      };
   };
 
   systemd.user.services.steam-gamescope = {

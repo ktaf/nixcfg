@@ -60,10 +60,11 @@ in
       captureBuffer = 0;
       helpagent.disable = true;
       security.cors = {
-        allowedOrigins = lib.concatMap (host: [
-          "http://${host}:${toString config.services.llama-swap.port}"
-          "http://${host}:${toString config.services.open-webui.port}"
-        ]) [ "walter.local" "192.168.1.173" ];
+        allowedOrigins = lib.concatMap
+          (host: [
+            "http://${host}:${toString config.services.llama-swap.port}"
+            "http://${host}:${toString config.services.open-webui.port}"
+          ]) [ "walter.local" "192.168.1.173" ];
         allowCredentials = true;
       };
 

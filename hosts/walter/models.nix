@@ -58,8 +58,13 @@ let
   };
 
   dockerRun = name: args: lib.escapeShellArgs ([
-    docker "run" "--rm" "--name" name
-    "--device" "nvidia.com/gpu=all"
+    docker
+    "run"
+    "--rm"
+    "--name"
+    name
+    "--device"
+    "nvidia.com/gpu=all"
   ] ++ args);
 
   gemma = "vllm-gemma4-26b-moe";
@@ -69,34 +74,54 @@ lib.mapAttrs llama llamaModels // {
   ${gemma} = {
     cmd = dockerRun gemma [
       "--ipc=host"
-      "--publish" "127.0.0.1:\${PORT}:8000"
-      "--volume" "walter-huggingface:/root/.cache/huggingface"
+      "--publish"
+      "127.0.0.1:\${PORT}:8000"
+      "--volume"
+      "walter-huggingface:/root/.cache/huggingface"
       "vllm/vllm-openai:v0.32.0"
-      "--served-model-name" gemma
-      "--model" "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"
-      "--max-model-len" "65536"
-      "--gpu-memory-utilization" "0.92"
-      "--max-num-seqs" "4"
-      "--reasoning-parser" "gemma4"
+      "--served-model-name"
+      gemma
+      "--model"
+      "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"
+      "--max-model-len"
+      "65536"
+      "--gpu-memory-utilization"
+      "0.92"
+      "--max-num-seqs"
+      "4"
+      "--reasoning-parser"
+      "gemma4"
       "--enable-auto-tool-choice"
-      "--tool-call-parser" "gemma4"
+      "--tool-call-parser"
+      "gemma4"
     ];
     cmdStop = "${docker} stop ${gemma}";
   };
 
   ${strata} = {
     cmd = dockerRun strata [
-      "--ulimit" "memlock=-1:-1"
-      "--shm-size" "2g"
-      "--publish" "127.0.0.1:\${PORT}:8080"
-      "--volume" "walter-strata:/data"
-      "--volume" "/home/${user}/models/Strata/Qwen4-35B-A3B:/models:ro"
-      "--env" "API_KEY"
-      "--env" "FAMILY=qwen4-35b-a3b"
-      "--env" "MODEL=Balanced"
-      "--env" "MODEL_PATH=/models"
-      "--env" "CONTEXT=131072"
-      "--env" "PARALLEL=1"
+      "--ulimit"
+      "memlock=-1:-1"
+      "--shm-size"
+      "2g"
+      "--publish"
+      "127.0.0.1:\${PORT}:8080"
+      "--volume"
+      "walter-strata:/data"
+      "--volume"
+      "/home/${user}/models/Strata/Qwen4-35B-A3B:/models:ro"
+      "--env"
+      "API_KEY"
+      "--env"
+      "FAMILY=qwen4-35b-a3b"
+      "--env"
+      "MODEL=Balanced"
+      "--env"
+      "MODEL_PATH=/models"
+      "--env"
+      "CONTEXT=131072"
+      "--env"
+      "PARALLEL=1"
       "ghcr.io/niko1221/strata:0.2.29-cuda13"
     ];
     cmdStop = "${docker} stop --time 120 ${strata}";
