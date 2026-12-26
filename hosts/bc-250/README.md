@@ -65,8 +65,9 @@ journalctl -u cyan-skillfish-governor-smu.service -b --no-pager
 
 [mesa-bc250.nix](mesa-bc250.nix) adds the package `mesa-bc250`: the nixpkgs Mesa with one local patch,
 [mesa-bc250-compute-queue.patch](mesa-bc250-compute-queue.patch).
-`steamos.nix` sets it as `hardware.graphics.package` and lists it in `environment.systemPackages`. All other packages use the nixpkgs Mesa.
-Do not list the stock `mesa` in `environment.systemPackages`. It adds a second RADV driver to the Vulkan loader, and games then select the stock driver.
+`steamos.nix` sets it as `hardware.graphics.package`. The NixOS Steam module also uses this driver.
+Keep both `mesa` and `mesa-bc250` out of `environment.systemPackages` so Vulkan discovers RADV only once.
+`vulkaninfo --summary` should list one AMD BC-250. Mesa's overlay and screenshot helpers remain in `/run/opengl-driver/bin`.
 
 Upstream Mesa disables the compute queue on this GPU. The patch enables it, so games can run compute work in parallel with graphics work.
 The kernel is the stock NixOS kernel.

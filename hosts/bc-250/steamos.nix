@@ -10,21 +10,17 @@
     noto-fonts-color-emoji
   ];
 
-  environment = {
-    systemPackages = with pkgs; [
-      # Gaming diagnostics
-      mesa-bc250 # The stock mesa here adds a second RADV driver, and games select it.
-      mesa-demos
-      vulkan-loader
-      vulkan-tools
-      libGL
-      libGLU
-      nvtop
-      mangohud
-      keyutils
-      pulseaudio
-    ];
-  };
+  environment.systemPackages = with pkgs; [
+    mesa-demos
+    vulkan-loader
+    vulkan-tools
+    libGL
+    libGLU
+    nvtop
+    mangohud
+    keyutils
+    pulseaudio
+  ];
 
   # Controllers / input
   hardware.uinput.enable = true;
@@ -95,6 +91,7 @@
 
   hardware = {
     xone.enable = true; # XBOX Drivers
+    # Listing Mesa in systemPackages too makes Vulkan enumerate the GPU twice.
     graphics.package = pkgs.mesa-bc250;
   };
 
