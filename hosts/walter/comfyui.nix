@@ -13,7 +13,7 @@ in
 {
   services.comfyui = {
     enable = true;
-    package = pkgs.callPackage ../../pkgs/comfyui.nix { };
+    package = pkgs.pkgsCuda.callPackage ../../pkgs/comfyui.nix { };
     listen = [ "127.0.0.1" ];
     extraPackages = ps: [ ps.gguf ps.comfyui-manager ];
     extraArgs = [
