@@ -13,8 +13,7 @@
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
-    max-jobs = 1;
-    cores = 10;
+
     # Ready CUDA builds. Do not set cudaCapabilities, because the cache then has no match.
     substituters = [ "https://cache.nixos-cuda.org" ];
     trusted-public-keys = [ "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=" ];
