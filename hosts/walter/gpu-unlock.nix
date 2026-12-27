@@ -1,7 +1,7 @@
 { config, ... }:
 
 let
-  gpuUnlock = config.boot.kernelPackages.callPackage ../../pkgs/gpu-unlock.nix { };
+  gpuUnlock = config.boot.kernelPackages.gpu-unlock;
   driverLoaders = [
     "systemd-udevd.service"
     "systemd-udev-trigger.service"

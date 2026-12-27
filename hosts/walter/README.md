@@ -26,8 +26,8 @@ at a time on port 8000. Pick a model in Open WebUI or name it in an API request.
 
 Edit [`models.nix`](models.nix) to change a model or its launch flags.
 
-- For llama.cpp, add an entry to `llamaModels`. The `${models}` directory maps to
-  `~/models` on Walter.
+- For llama.cpp, add an entry with `llama` or `qwen4`. The `${models}` directory maps
+  to `~/models` on Walter.
 - vLLM downloads Gemma from Hugging Face into the `walter-huggingface` Docker volume.
 - Strata reads the Balanced pack, PLE and MTP files from `~/models/Strata/Qwen4-35B-A3B`.
 
@@ -49,7 +49,9 @@ contain this edit, but they do not use the fast INT4 path of glimmer-turbo.
 
 - Flash attention is on, and the whole model stays on the GPU when it fits.
   If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
-- The Qwen4 models use their MTP layer for speculative decoding.
+- The Qwen4 models use MTP speculative decoding. The AtomicChat file contains the old MTP
+  layer, so it loads Unsloth's newer one from `Unsloth/mtp-Qwen4-35B-A3B-Q4_K.gguf`. This
+  increased the speed from 127 to 141 tokens/s. The Qwen4 DFlash-2 draft model gave only 107.
 - Qwen4 keeps its 10.7 GiB n-gram table on disk. Probabilistic drafts improved
   generation speed by 5% at temperature 1.0. A microbatch of 2048 cut speed by 8%
   on `qwen4-35b-a3b-uncensored`.
@@ -67,6 +69,7 @@ Measured generation speed in tokens per second
 
 | Model | Type | Without MTP | With MTP |
 | --- | --- | --- | --- |
+| Qwen4 35B-A3B Uncensored AD-IQ3_S | MoE | – | 141 |
 | Qwen4 35B-A3B UD-IQ4_XS | MoE | – | 125 |
 
 ## Images
