@@ -6,8 +6,9 @@ let
 
   # Match hosts/walter/models.nix across OpenCode and Claude Code.
   defaultModel = "walter-coder";
+  defaultContext = 262144;
   qwen4Context = 98304;
-  maxOutput = 8192;
+  maxOutput = 16384; # Muse Glimmer always reasons, and reasoning uses output tokens.
 
   textModel = context: {
     capabilities = {
@@ -34,9 +35,8 @@ in
           apiKey = "{file:${config.xdg.configHome}/walter/api-key}";
         };
         models = {
-          ${defaultModel} = textModel qwen4Context;
-          "qwen3.8-27b-coder" = textModel 65536;
-          inkling-2-mini = textModel 131072;
+          ${defaultModel} = textModel defaultContext;
+          qwen4-35b-a3b-uncensored = textModel qwen4Context;
           qwen4-35b-a3b = textModel qwen4Context;
           qwen4-35b-a3b-strata = textModel 131072;
         };
@@ -93,7 +93,7 @@ in
         export ANTHROPIC_DEFAULT_OPUS_MODEL=$ANTHROPIC_MODEL
         export ANTHROPIC_DEFAULT_HAIKU_MODEL=$ANTHROPIC_MODEL
         export CLAUDE_CODE_MAX_OUTPUT_TOKENS=${toString maxOutput}
-        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${toString qwen4Context}
+        export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${toString defaultContext}
         export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
         exec claude "$@"
       '';

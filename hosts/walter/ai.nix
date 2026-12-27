@@ -2,10 +2,12 @@
 
 let
   llamaCpp = pkgs.llama-cpp.override { cudaSupport = true; };
+  glimmerTurbo = pkgs.callPackage ../../pkgs/glimmer-turbo.nix { };
   models = "/run/llama-swap/models";
   textModels = import ./models.nix {
     inherit lib models user;
     llamaServer = lib.getExe' llamaCpp "llama-server";
+    glimmerServer = lib.getExe' glimmerTurbo "llama-server";
     docker = lib.getExe config.virtualisation.docker.package;
   };
 

@@ -4,6 +4,40 @@ let
   gateway = "http://127.0.0.1:${toString config.services.llama-swap.port}";
 in
 {
+  # Open WebUI needs both packages, and their builds fail in nixos-unstable. FastAPI 0.162
+  # emits its own spans, and the SQLAlchemy package refuses SQLAlchemy 2.1.
+  # Remove this overlay when nixos-unstable has both fixes from nixpkgs master
+  # (https://github.com/NixOS/nixpkgs/issues/607338).
+  nixpkgs.overlays = [
+    (_: prev: {
+      pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+        (_: python: {
+          opentelemetry-instrumentation-fastapi =
+            python.opentelemetry-instrumentation-fastapi.overridePythonAttrs {
+              disabledTestPaths = map
+                (test: "instrumentation/opentelemetry-instrumentation-fastapi/tests/test_fastapi_instrumentation.py::${test}")
+                [
+                  "TestFastAPIManualInstrumentation::test_sub_app_fastapi_call"
+                  "TestFastAPIManualInstrumentation::test_uninstrument_app"
+                  "TestFastAPIManualInstrumentation::test_uninstrument_app_after_instrument"
+                  "TestFastAPIFallback::test_no_instrumentation"
+                  "TestFastAPIHostHeaderURL::test_sub_app_fastapi_call"
+                  "TestFastAPIHostHeaderURLNewSemconv::test_sub_app_fastapi_call"
+                  "TestFastAPIHostHeaderURLBothSemconv::test_sub_app_fastapi_call"
+                ];
+            };
+          opentelemetry-instrumentation-sqlalchemy =
+            python.opentelemetry-instrumentation-sqlalchemy.overridePythonAttrs {
+              postPatch = ''
+                sed -i -E 's/sqlalchemy >= 1\.0\.0, < [0-9.]+/sqlalchemy >= 1.0.0/' src/opentelemetry/instrumentation/sqlalchemy/package.py
+              '';
+              pythonRelaxDeps = [ "sqlalchemy" ];
+            };
+        })
+      ];
+    })
+  ];
+
   services.open-webui = {
     enable = true;
     host = "0.0.0.0";

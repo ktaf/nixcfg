@@ -1,17 +1,9 @@
-{ lib, llamaServer, docker, models, user }:
+{ lib, llamaServer, glimmerServer, docker, models, user }:
 
 let
-  mtp = {
+  qwen4 = {
     spec-type = "draft-mtp,ngram-mod";
     spec-draft-n-max = 3;
-  };
-
-  qwen38 = mtp // {
-    mmproj = "${models}/mmproj/qwen3.8-27b/mmproj-F16.gguf";
-    no-mmproj-offload = true; # The 27B weights leave no room for the projector.
-  };
-
-  qwen4 = mtp // {
     ctx-size = 98304; # At 131072, llama.cpp moves some Unsloth experts to the CPU.
     spec-draft-sampling = "probabilistic";
     mmproj = "${models}/mmproj/qwen4-35b-a3b/mmproj-Qwen4-35B-A3B-F16.gguf";
@@ -19,7 +11,7 @@ let
 
   llamaModels = {
     # AtomicChat leaves enough VRAM for the projector and the Repair LoRA.
-    walter-coder = qwen4 // {
+    qwen4-35b-a3b-uncensored = qwen4 // {
       model = "${models}/AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf";
       lora = "${models}/AtomicChat/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf";
     };
@@ -28,25 +20,13 @@ let
       model = "${models}/Unsloth/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
       no-mmproj-offload = true;
     };
-
-    "qwen3.8-27b-coder" = qwen38 // {
-      model = "${models}/Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf";
-      chat-template-file = "${./qwen-turbo-mtp.jinja}";
-    };
-
-    inkling-2-mini = {
-      model = "${models}/Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf";
-      ctx-size = 131072;
-      ubatch-size = 128;
-      spec-type = "ngram-mod";
-    };
   };
 
   llamaFlags = lib.cli.toCommandLineShell
     (name: { option = "--${name}"; sep = null; explicitBool = false; });
 
-  llama = name: flags: {
-    cmd = "${llamaServer} " + llamaFlags ({
+  llama = server: name: flags: {
+    cmd = "${server} " + llamaFlags ({
       host = "127.0.0.1";
       port = "\${PORT}";
       alias = name;
@@ -70,7 +50,31 @@ let
   gemma = "vllm-gemma4-26b-moe";
   strata = "qwen4-35b-a3b-strata";
 in
-lib.mapAttrs llama llamaModels // {
+lib.mapAttrs (llama llamaServer) llamaModels // {
+  # Meta's INT4 weights and the rank-1 LoRA both use glimmer-turbo's fast INT4 path.
+  walter-coder = llama glimmerServer "walter-coder" {
+    model = "${models}/Meta/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf";
+    lora-scaled = "${models}/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-LoRA.gguf:1.1";
+    mmproj = "${models}/Meta/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf";
+    image-max-tokens = 4096;
+    spec-draft-model = "${models}/Meta/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf";
+    spec-type = "draft-dflash2";
+    spec-draft-n-max = 15;
+    n-gpu-layers = 999;
+    spec-draft-ngl = 999;
+    ctx-size = 262144;
+    batch-size = 1536;
+    cache-type-k = "q8_0";
+    cache-type-v = "q8_0";
+    reasoning-effort = "medium"; # The model default is xhigh, and reasoning cannot be off.
+    temp = "1.0";
+    top-p = "0.95";
+    top-k = 64;
+    min-p = 0;
+  } // {
+    env = [ "SPEC_TREE_N=32" "SPEC_TREE_GROW=0.01,0.5,0.8,0.1" ];
+  };
+
   ${gemma} = {
     cmd = dockerRun gemma [
       "--ipc=host"

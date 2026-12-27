@@ -7,6 +7,8 @@ open kernel modules. Everything comes from nixpkgs, with these exceptions:
 
 - vLLM runs from its official container, because nixpkgs marks CUDA vLLM as broken.
 - [Strata](https://github.com/Niko1221/Strata) runs from its official container.
+- `walter-coder` runs on [glimmer-turbo](https://github.com/NevermindNilas/glimmer-turbo),
+  a patched llama.cpp for Muse Glimmer 1.5 on the RTX 3090 ([`glimmer-turbo.nix`](../../pkgs/glimmer-turbo.nix)).
 - ComfyUI is 0.48.2 instead of the nixpkgs 0.45.4, because Ideogram 4.6 needs 0.48.
 
 | Use | Address |
@@ -29,35 +31,35 @@ Edit [`models.nix`](models.nix) to change a model or its launch flags.
 - vLLM downloads Gemma from Hugging Face into the `walter-huggingface` Docker volume.
 - Strata reads the Balanced pack, PLE and MTP files from `~/models/Strata/Qwen4-35B-A3B`.
 
-### Optional Qwen3.8 presets
+### Muse Glimmer 1.5 30B Uncensored (`walter-coder`)
 
-These two GGUF files are absent on Walter. To restore either preset, put its
-file in `~/models/Unsloth`, copy its entry into `llamaModels` and rebuild.
+The model needs four files:
 
-```nix
-"qwen3.8-27b" = qwen38 // {
-  model = "${models}/Unsloth/Qwen3.8-27B-UD-Q4_K_XL.gguf";
-};
+| Folder in `~/models` | File | Source |
+| --- | --- | --- |
+| `Meta` | `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` | [Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) |
+| `Meta` | `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` | Meta |
+| `Meta` | `mmproj-Muse-Glimmer-1.5-30B-INT4.gguf` | Meta |
+| `AtomicChat` | `Muse-Glimmer-1.5-30B-Uncensored-LoRA.gguf` | [AtomicChat](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF) |
 
-"qwen3.8-27b-q5" = qwen38 // {
-  model = "${models}/Unsloth/Qwen3.8-27B-UD-Q5_K_XL.gguf";
-  ctx-size = 32768;
-};
-```
+The LoRA adds the uncensored edit at strength 1.1. The other AtomicChat files already
+contain this edit, but they do not use the fast INT4 path of glimmer-turbo.
 
 ### Performance
 
 - Flash attention is on, and the whole model stays on the GPU when it fits.
   If it does not fit, llama.cpp's `--fit` moves MoE expert weights to RAM.
-- Models with an MTP layer (Qwen3.8 and Qwen4) use MTP speculative decoding.
+- The Qwen4 models use their MTP layer for speculative decoding.
 - Qwen4 keeps its 10.7 GiB n-gram table on disk. Probabilistic drafts improved
   generation speed by 5% at temperature 1.0. A microbatch of 2048 cut speed by 8%
-  on `walter-coder`.
-- Qwen3.8 and Qwen4 accept images through their vision projector (`mmproj`).
-  `walter-coder` runs the projector on the GPU. The other models run it on the CPU.
-- These models and Inkling also use `ngram-mod` speculative decoding. It drafts
-  tokens that repeat the context. When the model rewrites a file, `qwen3.8-27b-coder` goes
-  from about 70–90 to 341 tokens/s and Inkling from 60 to 64. Chat speed does not change.
+  on `qwen4-35b-a3b-uncensored`.
+- Muse Glimmer and Qwen4 accept images through their vision projector (`mmproj`).
+  `qwen4-35b-a3b-uncensored` and `walter-coder` run the projector on the GPU. `qwen4-35b-a3b`
+  runs it on the CPU.
+- `walter-coder` uses the DFlash-2 draft model. The glimmer-turbo author measured 192 tokens/s
+  on an RTX 3090, against 113 with stock llama.cpp. This is not measured on Walter yet.
+- The Qwen4 models also use `ngram-mod` speculative decoding. It drafts tokens that
+  repeat the context, for example when the model rewrites a file.
 - [gpu-unlock](https://github.com/Zagitta/gpu-unlock) removes the GeForce tensor-core
   limit on the 3090 before the NVIDIA driver loads ([`gpu-unlock.nix`](gpu-unlock.nix)).
 
@@ -65,9 +67,7 @@ Measured generation speed in tokens per second
 
 | Model | Type | Without MTP | With MTP |
 | --- | --- | --- | --- |
-| Qwen3.8 27B Q4 | dense | 25–31 | 55–62 |
 | Qwen4 35B-A3B UD-IQ4_XS | MoE | – | 125 |
-| Inkling 2 Mini IQ4_XS | MoE | 63 | – |
 
 ## Images
 
@@ -83,8 +83,8 @@ pair that ComfyUI recommends for a 24 GB card. Keep the repository's folders in
 ## Access
 
 Run `walter-connect` once on the laptop. It copies the API key and the Open WebUI
-password to `~/.config/walter/`. `walter-coder` is Qwen4 35B-A3B Uncensored (AtomicChat
-v6 AD-IQ3_S with the Repair LoRA). `claude-walter` uses `walter-coder`. `opencode-walter`
-uses `walter-coder` by default and also lists `qwen3.8-27b-coder`, `inkling-2-mini`,
+password to `~/.config/walter/`. `walter-coder` is Muse Glimmer 1.5 30B Uncensored.
+`claude-walter` uses `walter-coder`. `opencode-walter` uses `walter-coder` by default and
+also lists `qwen4-35b-a3b-uncensored` (AtomicChat v6 AD-IQ3_S with the Repair LoRA),
 `qwen4-35b-a3b` (Unsloth UD-IQ4_XS) and `qwen4-35b-a3b-strata`.
 Ports 8000 and 8080 are open only on the wired LAN. Use a VPN for remote access.
