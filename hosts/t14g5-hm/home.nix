@@ -133,14 +133,11 @@ in
       # AI assistants and local inference
       antigravity-cli
       antigravity-ide
-      # claude-agent-acp
-      # claude-code
       codex
       codex-acp
       comfyui
       goose-cli
       herdr
-      ollama-vulkan
       pi-coding-agent
       rtk
       unsloth-desktop

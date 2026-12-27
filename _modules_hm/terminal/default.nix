@@ -12,7 +12,6 @@
     unicode-emoji
     rofimoji
     ibm-plex
-    iosevka
     fira-code
     fira-code-symbols
     jetbrains-mono
