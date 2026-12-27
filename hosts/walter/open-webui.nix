@@ -1,31 +1,21 @@
-{ config, lib, ... }:
+{ config, ... }:
 
 let
+  inherit (config.services.open-webui) port;
   gateway = "http://127.0.0.1:${toString config.services.llama-swap.port}";
 in
 {
-  # The tests of these Open WebUI dependencies fail with the new FastAPI, SQLAlchemy and pytest.
-  # Remove this overlay when https://github.com/NixOS/nixpkgs/issues/607338 is fixed.
-  nixpkgs.overlays = [
-    (_: prev: {
-      pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-        (_: python: lib.genAttrs [
-          "chromadb"
-          "opentelemetry-instrumentation-fastapi"
-          "opentelemetry-instrumentation-sqlalchemy"
-        ]
-          (name: python.${name}.overridePythonAttrs { doCheck = false; }))
-      ];
-    })
-  ];
-
-  services.open-webui = {
-    enable = true;
-    host = "0.0.0.0";
-    port = 8080;
-    environmentFile = "/var/lib/walter-ai/environment";
+  # The official image needs no compilation. The Nix cache has no Open WebUI because of its license.
+  virtualisation.oci-containers.backend = "docker";
+  virtualisation.oci-containers.containers.open-webui = {
+    serviceName = "open-webui";
+    image = "ghcr.io/open-webui/open-webui:v0.14.1-slim";
+    networks = [ "host" ];
+    volumes = [ "/var/lib/open-webui/data:/app/backend/data" ];
+    environmentFiles = [ "/var/lib/walter-ai/environment" ];
     environment = {
-      WEBUI_URL = "http://walter.local:${toString config.services.open-webui.port}";
+      PORT = toString port;
+      WEBUI_URL = "http://walter.local:${toString port}";
       ENABLE_PERSISTENT_CONFIG = "false";
       HF_HUB_OFFLINE = "1";
 
@@ -69,6 +59,5 @@ in
   systemd.services.open-webui = {
     requires = [ "walter-ai-credentials.service" ];
     after = [ "walter-ai-credentials.service" "llama-swap.service" ];
-    serviceConfig.Restart = "on-failure";
   };
 }

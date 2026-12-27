@@ -1,4 +1,4 @@
-{ fetchFromGitHub, llama-cpp }:
+{ lib, fetchFromGitHub, llama-cpp }:
 
 let
   glimmerTurbo = fetchFromGitHub {
@@ -8,7 +8,7 @@ let
     hash = "sha256-PiDQYQIUUkOInGmDnBAH+nT2FUV+2rsx/TcE8t7ZzFg=";
   };
 in
-(llama-cpp.override { cudaSupport = true; }).overrideAttrs (_: {
+(llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
   pname = "glimmer-turbo";
   version = "1.2.0-unstable-2026-12-26";
 
@@ -29,5 +29,6 @@ in
     "prompt-bits"
   ];
 
+  cmakeFlags = old.cmakeFlags ++ [ (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "86") ]; # RTX 3090
   doCheck = false; # The added tests need a GPU.
 })

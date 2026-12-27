@@ -1,12 +1,15 @@
 { comfyui, python3, fetchFromGitHub, fetchPypi, extraPackages ? (_: [ ]) }:
 
 let
+  # The PyTorch binaries add a CUDA suffix to their version, for example 2.15.0+cu132.
+  skipVersionCheck = package: package.overridePythonAttrs { dontCheckPythonMetadata = true; };
+
   # Ideogram 4.6 needs ComfyUI 0.48 and its matching frontend and nodes.
   python = python3.override {
     packageOverrides = _final: prev: {
-      torch = prev.torch-bin;
-      torchvision = prev.torchvision-bin;
-      torchaudio = prev.torchaudio-bin;
+      torch = skipVersionCheck prev.torch-bin;
+      torchvision = skipVersionCheck prev.torchvision-bin;
+      torchaudio = skipVersionCheck prev.torchaudio-bin;
       comfyui-frontend-package = prev.comfyui-frontend-package.overridePythonAttrs rec {
         version = "1.61.13";
         src = fetchPypi {

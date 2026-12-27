@@ -6,6 +6,7 @@ Intel i5-13600K, RTX 3090 (24 GB), 24 GB RAM, 512 GB NVMe, NixOS with NVIDIA's
 open kernel modules. Everything comes from nixpkgs, with these exceptions:
 
 - vLLM runs from its official container, because nixpkgs marks CUDA vLLM as broken.
+- Open WebUI runs from its official container, because the Nix cache has no binary for it.
 - [Strata](https://github.com/Niko1221/Strata) runs from its official container.
 - `walter-coder` runs on [glimmer-turbo](https://github.com/NevermindNilas/glimmer-turbo),
   a patched llama.cpp for Muse Glimmer 1.5 on the RTX 3090 ([`glimmer-turbo.nix`](../../pkgs/glimmer-turbo.nix)).
