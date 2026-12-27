@@ -8,6 +8,8 @@
 
   services.udev.extraRules = ''
     ACTION=="add|change", SUBSYSTEM=="cpu", ATTR{cpufreq/energy_performance_preference}="balance_power"
+    # Sustained package power limit: 65 W -> 35 W. Short turbo bursts keep the stock limit.
+    ACTION=="add|change", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_name}=="long_term", ATTR{constraint_0_power_limit_uw}="35000000"
   '';
 
   zramSwap = {
