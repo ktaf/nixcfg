@@ -9,9 +9,8 @@ let
 
   mounts = [ library data scratch ];
 
-  # By PCI path: with the GT 730 installed, card/renderD numbering is not stable.
+  # By PCI path: card/renderD numbering can change when a GPU is added.
   igpuRender = "/dev/dri/by-path/pci-0000:00:02.0-render";
-  nvidiaDevices = [ "/dev/nvidia0" "/dev/nvidiactl" "/dev/nvidia-uvm" "/dev/nvidia-uvm-tools" ];
 
   mediaWriter = {
     UMask = lib.mkForce "0002";
@@ -40,8 +39,8 @@ in
       host = "192.168.1.100";
       port = 2283;
       mediaLocation = "${data}/immich";
-      # iGPU for ML/QSV, GT 730 for NVENC video transcodes (see gpu.nix)
-      accelerationDevices = [ igpuRender ] ++ nvidiaDevices;
+      # Select VA-API in Immich: QSV fails here (MFX session error -3)
+      accelerationDevices = [ igpuRender ];
       machine-learning.enable = true;
       database.enable = true;
     };
@@ -49,7 +48,6 @@ in
     plex = {
       enable = true;
       openFirewall = true;
-      # iGPU only: Kepler can't decode HEVC, Quick Sync does it all
       accelerationDevices = [ igpuRender ];
     };
 
