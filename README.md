@@ -17,5 +17,5 @@ home-manager switch --flake .#ktaf
 All host configurations (defined in `flake.nix` under `nixosConfigurations`) can be built with:
 
 ```bash
-nixos-rebuild build --flake .#<hostname>   # e.g. .#homie, .#arvanix, .#x1g12
+nixos-rebuild build --flake .#<hostname>   # e.g. .#homie, .#arvanix, .#daashy
 ```

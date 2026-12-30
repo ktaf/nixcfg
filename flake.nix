@@ -3,7 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixos-hardware.url = "github:nixos/nixos-hardware";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -13,7 +12,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, nix-index-database, ... } @ inputs:
+  outputs = { self, nixpkgs, home-manager, nix-index-database, ... } @ inputs:
     let
       user = "kourosh";
       system = "x86_64-linux";
@@ -23,8 +22,7 @@
         config.allowUnfree = true;
       };
 
-      # Build a NixOS host from ./hosts/<name>. A sibling home.nix, if present,
-      # is wired in as a Home Manager module automatically.
+      # Build a NixOS host from ./hosts/<name>. A sibling home.nix, if present, is wired in as a Home Manager module automatically.
       makeNixosSystem = name: extraModules:
         let
           dir = ./hosts + "/${name}";
@@ -53,9 +51,7 @@
         arvanix = [ ];
         dellakam = [ ];
         daashy = [ ];
-        x1g12 = [ nixos-hardware.nixosModules.lenovo-thinkpad-x1-12th-gen ];
         bc-250 = [ ];
-        t14g5 = [ ];
         walter = [ ];
       };
     in

@@ -4,7 +4,6 @@
     ./hardware-configuration.nix
     ./network.nix
     ../../_modules/shell.nix
-    # ../../_modules/vm.nix
   ];
 
   nix = {
@@ -55,21 +54,6 @@
         X11Forwarding = false;
       };
     };
-
-    # zerotierone = {
-    #  enable = true;
-    # joinNetworks = ["8286ac0e471570c2"];
-    # };
-    # Enable fail2ban for additional security
-    # fail2ban = {
-    #   enable = false;
-    #   maxretry = 5;
-    #   ignoreIP = [
-    #     "127.0.0.1/8"
-    #     "::1/128"
-    #     # Add your trusted IP ranges here
-    #   ];
-    # };
   };
 
   # Virtualization (Docker for containerization)
